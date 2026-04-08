@@ -45,11 +45,16 @@ df_eth['funding_rate_lag_2'] = df_eth['funding_rate'].shift(2)
 
 df_eth['log_return_7d'] = df_eth['log_return'].rolling(7).sum()
 df_eth['log_return_14d'] = df_eth['log_return'].rolling(14).sum()
+df_eth['ewma_log_return_7d'] = df_eth['log_return'].ewm(span=7, adjust=False).mean()
+df_eth['ewma_log_return_14d'] = df_eth['log_return'].ewm(span=14, adjust=False).mean()
 
 df_eth['volatility_7d'] = df_eth['log_return'].rolling(7).std()
+df_eth['ewma_vol_7d'] = df_eth['log_return'].ewm(span=7, adjust=False).std()
+df_eth['ewma_vol_14d'] = df_eth['log_return'].ewm(span=14, adjust=False).std()
 
 df_eth['range_7d'] = df_eth['daily_range'].rolling(7).mean()
 df_eth['range_14d'] = df_eth['daily_range'].rolling(14).mean()
+df_eth['ewma_range_7d'] = df_eth['daily_range'].ewm(span=7, adjust=False).mean()
 
 df_eth['volume_change_7d'] = df_eth['volume_change'].rolling(7).sum()
 df_eth['volume_change_14d'] = df_eth['volume_change'].rolling(14).sum()
@@ -59,14 +64,17 @@ df_eth['oi_change_14d'] = df_eth['oi_change'].rolling(14).sum()
 
 df_eth['fng_value_7d'] = df_eth['fng_value'].rolling(7).mean()
 df_eth['fng_value_14d'] = df_eth['fng_value'].rolling(14).mean()
+df_eth['ewma_fng_7d'] = df_eth['fng_value'].ewm(span=7, adjust=False).mean()
+df_eth['ewma_fng_14d'] = df_eth['fng_value'].ewm(span=14, adjust=False).mean()
 
 df_eth['funding_rate_7d'] = df_eth['funding_rate'].rolling(7).mean()
 df_eth['funding_rate_14d'] = df_eth['funding_rate'].rolling(14).mean()
+df_eth['ewma_funding_7d'] = df_eth['funding_rate'].ewm(span=7, adjust=False).mean()
 
 day_of_week = df_eth.index.dayofweek  # Monday=0, Sunday=6
-# df_eth['day_of_week'] = day_of_week
-df_eth['day_sin'] = np.sin(2 * np.pi * day_of_week / 7)
-df_eth['day_cos'] = np.cos(2 * np.pi * day_of_week / 7)
+df_eth['day_of_week'] = day_of_week
+# df_eth['day_sin'] = np.sin(2 * np.pi * day_of_week / 7)
+# df_eth['day_cos'] = np.cos(2 * np.pi * day_of_week / 7)
 
 # MACD (12, 26, 9) - normalizat prin impartire la Close pentru a fi scale-invariant
 ema_12 = df_master['Close'].ewm(span=12, adjust=False).mean()
@@ -103,7 +111,9 @@ df_eth['sp500_log_return_lag_1'] = df_eth['sp500_log_return'].shift(1)
 df_eth['sp500_log_return_lag_2'] = df_eth['sp500_log_return'].shift(2)
 df_eth['sp500_log_return_7d'] = df_eth['sp500_log_return'].rolling(7).sum()
 df_eth['sp500_log_return_14d'] = df_eth['sp500_log_return'].rolling(14).sum()
+df_eth['ewma_sp500_log_return_7d'] = df_eth['sp500_log_return'].ewm(span=7, adjust=False).mean()
+df_eth['ewma_sp500_log_return_14d'] = df_eth['sp500_log_return'].ewm(span=14, adjust=False).mean()
 
 df_eth.dropna(inplace=True)
 
-df_eth.to_csv('v2/gru_eth_dataset_v2.csv')
+df_eth.to_csv('v2/eth_xgb_dataset_v2.csv')

@@ -14,10 +14,22 @@ X = df.drop(columns=['target_log_return'])
 
 # Selectam doar variabilele dorite in model
 select_cols = [
-    'log_return', 'log_return_lag_1', 'log_return_lag_2', 'volume_change',
-    'fng_value', 'log_return_7d', 'log_return_14d', 'volatility_7d', 
+    'log_return', 'log_return_lag_1', 'log_return_lag_2',
+    'daily_range', 'daily_range_lag_1', 'daily_range_lag_2',
+    'volume_change', 'volume_change_lag_1',
+    'oi_change',
+    'fng_value', 'fng_value_lag_1', 'fng_value_lag_2',
+    'funding_rate', 'funding_rate_lag_1',
+    'log_return_7d', 'log_return_14d', 'ewma_log_return_7d', 'ewma_log_return_14d',
+    'volatility_7d', 'ewma_vol_7d', 'ewma_vol_14d',
+    'range_7d', 'range_14d', 'ewma_range_7d',
+    'volume_change_7d',
+    'oi_change_7d',
+    'fng_value_14d', 'ewma_fng_14d',
+    'funding_rate_7d', 'funding_rate_14d',
     'day_of_week', 'macd_line', 'macd_histogram', 'rsi_14', 'bollinger_b_pct',
-    'sp500_log_return_14d', 'volume_change_7d', 'volume_change_14d'
+    'sp500_log_return', 'sp500_log_return_lag_1', 'sp500_log_return_lag_2',
+    'sp500_log_return_7d', 'sp500_log_return_14d', 'ewma_sp500_log_return_7d', 'ewma_sp500_log_return_14d'
 ]
 X = X[select_cols]
 
@@ -110,13 +122,11 @@ def objective(trial):
         'early_stopping_rounds': 50,
 
         'learning_rate': trial.suggest_float('learning_rate', 0.005, 0.1, log=True),
-        'max_depth': trial.suggest_int('max_depth', 3, 6),
-        'subsample': trial.suggest_float('subsample', 0.6, 1.0),
-        'colsample_bytree': trial.suggest_float('colsample_bytree', 0.6, 1.0),
-        'min_child_weight': trial.suggest_int('min_child_weight', 5, 25),
-        'gamma': trial.suggest_float('gamma', 0.0, 0.01),
-        'reg_alpha': trial.suggest_float('reg_alpha', 0.0001, 1.0, log=True),
-        'reg_lambda': trial.suggest_float('reg_lambda', 0.1, 3.0, log=True)
+        'max_depth': trial.suggest_int('max_depth', 2, 5),
+        'min_child_weight': trial.suggest_int('min_child_weight', 10, 50),
+        'gamma': trial.suggest_float('gamma', 0.0, 0.3),
+        'reg_alpha': trial.suggest_float('reg_alpha', 0.001, 3.0, log=True),
+        'reg_lambda': trial.suggest_float('reg_lambda', 0.1, 5.0, log=True)
     }
 
     all_predictions = []
@@ -182,16 +192,14 @@ if __name__ == "__main__":
     best_params = {
         'n_estimators': 1000,
         'objective': 'reg:squarederror',
-        'random_state': 105,
+        'random_state': 102,
         'early_stopping_rounds': 50,
-        'learning_rate': 0.005707300421466583,
-        'max_depth': 5,
-        'subsample':  0.9523003529231604,
-        'colsample_bytree':  0.7023593074907473,
-        'min_child_weight': 13,
-        'gamma':  0.005976221056215835,
-        'reg_alpha': 0.25210021594837023,
-        'reg_lambda': 0.1659010582384162
+        'learning_rate': 0.01407307808750748,
+        'max_depth': 2,
+        'min_child_weight': 27,
+        'gamma': 0.09060094469852244,
+        'reg_alpha': 0.8382430238487726,
+        'reg_lambda': 0.24233927213830622,
     }
 
     print("\nEvaluare finala cu Expanding Window pe setul held-out...")
