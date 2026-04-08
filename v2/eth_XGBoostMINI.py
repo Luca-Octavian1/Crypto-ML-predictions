@@ -15,21 +15,15 @@ X = df.drop(columns=['target_log_return'])
 # Selectam doar variabilele dorite in model
 select_cols = [
     'log_return', 'log_return_lag_1', 'log_return_lag_2',
-    'daily_range', 'daily_range_lag_1', 'daily_range_lag_2',
-    'volume_change', 'volume_change_lag_1',
-    'oi_change',
-    'fng_value', 'fng_value_lag_1', 'fng_value_lag_2',
+    'daily_range_lag_1',
+    'volume_change', 'oi_change', 'fng_value',
     'funding_rate', 'funding_rate_lag_1',
-    'log_return_7d', 'log_return_14d', 'ewma_log_return_7d', 'ewma_log_return_14d',
-    'volatility_7d', 'ewma_vol_7d', 'ewma_vol_14d',
-    'range_7d', 'range_14d', 'ewma_range_7d',
-    'volume_change_7d',
-    'oi_change_7d',
-    'fng_value_14d', 'ewma_fng_14d',
-    'funding_rate_7d', 'funding_rate_14d',
-    'day_of_week', 'macd_line', 'macd_histogram', 'rsi_14', 'bollinger_b_pct',
-    'sp500_log_return', 'sp500_log_return_lag_1', 'sp500_log_return_lag_2',
-    'sp500_log_return_7d', 'sp500_log_return_14d', 'ewma_sp500_log_return_7d', 'ewma_sp500_log_return_14d'
+    'log_return_7d', 'volatility_7d',
+    'ewma_vol_7d', 'ewma_vol_14d',
+    'range_7d', 'range_14d',
+    'volume_change_7d', 'oi_change_7d',
+    'sp500_log_return', 'sp500_log_return_lag_2',
+    'sp500_log_return_14d', 'ewma_sp500_log_return_7d'
 ]
 X = X[select_cols]
 
@@ -194,13 +188,13 @@ if __name__ == "__main__":
         'objective': 'reg:squarederror',
         'random_state': 102,
         'early_stopping_rounds': 50,
-        'learning_rate': 0.01407307808750748,
+        'learning_rate': 0.020926639875818824,
         'max_depth': 2,
-        'min_child_weight': 27,
-        'gamma': 0.09060094469852244,
-        'reg_alpha': 0.8382430238487726,
-        'reg_lambda': 0.24233927213830622,
-    }
+        'min_child_weight': 14,
+        'gamma': 0.2780179546444647,
+        'reg_alpha': 0.011669030257980058,
+        'reg_lambda': 0.7001455664209325,
+        }
 
     print("\nEvaluare finala cu Expanding Window pe setul held-out...")
     print(f"Se re-antreneaza modelul pe toate datele disponibile pentru fiecare din cele {len(X_test_final)} zile de test...")
