@@ -14,12 +14,11 @@ X = df.drop(columns=['target_log_return'])
 
 # Selectam doar variabilele dorite in model
 select_cols = [
-    'log_return', 'log_return_lag_1', 'log_return_lag_2', 
-    'daily_range', 'daily_range_lag_1', 'fng_value',
-    'fng_value_lag_1', 'funding_rate', 'log_return_7d', 'log_return_14d', 
-    'ewma_vol_7d', 'ewma_vol_14d', 'day_of_week', 'macd_line', 'macd_histogram',
-    'rsi_14', 'bollinger_b_pct', 'sp500_log_return', 'sp500_log_return_7d',
-    'sp500_log_return_14d', 'fng_value_7d'
+    'log_return','fng_value',
+    'log_return_14d','ewma_vol_7d', 'ewma_vol_14d',
+    'range_7d', 'range_14d',
+    'funding_rate_7d', 'funding_rate_14d', 'ewma_funding_7d',
+    'rsi_14', 'ewma_sp500_log_return_7d', 'bollinger_b_pct'
 ]
 X = X[select_cols]
 
@@ -184,16 +183,16 @@ if __name__ == "__main__":
     best_params = {
         'n_estimators': 1000,
         'objective': 'reg:squarederror',
-        'random_state': 105,
+        'random_state': 42,
         'early_stopping_rounds': 50,
-        'learning_rate': 0.08964338819336969,
-        'max_depth': 3,
-        'subsample':  0.999821369448297,
-        'colsample_bytree':  0.9810572346346471,
-        'min_child_weight': 8,
-        'gamma':  0.007726376844032427,
-        'reg_alpha': 0.008645874947090315,
-        'reg_lambda': 0.2704090601056346
+        'learning_rate': 0.033422529399673676,
+        'max_depth': 4,
+        'subsample': 1,
+        'colsample_bytree': 1,
+        'min_child_weight': 19,
+        'gamma': 0.009719224331232392,
+        'reg_alpha': 0.6064751223083327,
+        'reg_lambda': 1.188856938125285,
     }
 
     print("\nEvaluare finala cu Expanding Window pe setul held-out...")

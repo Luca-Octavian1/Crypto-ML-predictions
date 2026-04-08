@@ -45,6 +45,8 @@ df_xgb['funding_rate_lag_2'] = df_xgb['funding_rate'].shift(2)
 
 df_xgb['log_return_7d'] = df_xgb['log_return'].rolling(7).sum()
 df_xgb['log_return_14d'] = df_xgb['log_return'].rolling(14).sum()
+df_xgb['ewma_log_return_7d'] = df_xgb['log_return'].ewm(span=7, adjust=False).mean()
+df_xgb['ewma_log_return_14d'] = df_xgb['log_return'].ewm(span=14, adjust=False).mean()
 
 df_xgb['volatility_7d'] = df_xgb['log_return'].rolling(7).std()
 df_xgb['ewma_vol_7d'] = df_xgb['log_return'].ewm(span=7, adjust=False).std()
@@ -52,6 +54,7 @@ df_xgb['ewma_vol_14d'] = df_xgb['log_return'].ewm(span=14, adjust=False).std()
 
 df_xgb['range_7d'] = df_xgb['daily_range'].rolling(7).mean()
 df_xgb['range_14d'] = df_xgb['daily_range'].rolling(14).mean()
+df_xgb['ewma_range_7d'] = df_xgb['daily_range'].ewm(span=7, adjust=False).mean()
 
 df_xgb['volume_change_7d'] = df_xgb['volume_change'].rolling(7).sum()
 df_xgb['volume_change_14d'] = df_xgb['volume_change'].rolling(14).sum()
@@ -61,9 +64,12 @@ df_xgb['oi_change_14d'] = df_xgb['oi_change'].rolling(14).sum()
 
 df_xgb['fng_value_7d'] = df_xgb['fng_value'].rolling(7).mean()
 df_xgb['fng_value_14d'] = df_xgb['fng_value'].rolling(14).mean()
+df_xgb['ewma_fng_7d'] = df_xgb['fng_value'].ewm(span=7, adjust=False).mean()
+df_xgb['ewma_fng_14d'] = df_xgb['fng_value'].ewm(span=14, adjust=False).mean()
 
 df_xgb['funding_rate_7d'] = df_xgb['funding_rate'].rolling(7).mean()
 df_xgb['funding_rate_14d'] = df_xgb['funding_rate'].rolling(14).mean()
+df_xgb['ewma_funding_7d'] = df_xgb['funding_rate'].ewm(span=7, adjust=False).mean()
 
 day_of_week = df_xgb.index.dayofweek  # Monday=0, Sunday=6
 df_xgb['day_of_week'] = day_of_week
@@ -105,6 +111,8 @@ df_xgb['sp500_log_return_lag_1'] = df_xgb['sp500_log_return'].shift(1)
 df_xgb['sp500_log_return_lag_2'] = df_xgb['sp500_log_return'].shift(2)
 df_xgb['sp500_log_return_7d'] = df_xgb['sp500_log_return'].rolling(7).sum()
 df_xgb['sp500_log_return_14d'] = df_xgb['sp500_log_return'].rolling(14).sum()
+df_xgb['ewma_sp500_log_return_7d'] = df_xgb['sp500_log_return'].ewm(span=7, adjust=False).mean()
+df_xgb['ewma_sp500_log_return_14d'] = df_xgb['sp500_log_return'].ewm(span=14, adjust=False).mean()
 
 df_xgb.dropna(inplace=True)
 
