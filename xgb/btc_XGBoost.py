@@ -85,7 +85,6 @@ def train_and_predict_expanding(X_all, y_all, y_real_all, vol_all, test_start_id
         vol_day = vol_all.iloc[t]
 
         scaler = RobustScaler()
-        # scaler = StandardScaler()
         X_train_scaled = scaler.fit_transform(X_train)
         X_cv_scaled = scaler.transform(X_cv)
         X_test_scaled = scaler.transform(X_test_day)
@@ -148,7 +147,6 @@ def objective(trial):
         y_cross_val = y_train_full.iloc[-cross_val_size:]
 
         scaler = RobustScaler()
-        # scaler = StandardScaler()
         X_train_scaled = scaler.fit_transform(X_train)
         X_cross_val_scaled = scaler.transform(X_cross_val)
         X_test_scaled = scaler.transform(X_test)
