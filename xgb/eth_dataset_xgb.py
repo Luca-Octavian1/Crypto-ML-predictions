@@ -45,8 +45,6 @@ df_eth['funding_rate_lag_2'] = df_eth['funding_rate'].shift(2)
 
 df_eth['log_return_7d'] = df_eth['log_return'].rolling(7).sum()
 df_eth['log_return_14d'] = df_eth['log_return'].rolling(14).sum()
-df_eth['ewma_log_return_7d'] = df_eth['log_return'].ewm(span=7, adjust=False).mean()
-df_eth['ewma_log_return_14d'] = df_eth['log_return'].ewm(span=14, adjust=False).mean()
 
 df_eth['volatility_7d'] = df_eth['log_return'].rolling(7).std()
 df_eth['ewma_vol_7d'] = df_eth['log_return'].ewm(span=7, adjust=False).std()
@@ -116,4 +114,4 @@ df_eth['ewma_sp500_log_return_14d'] = df_eth['sp500_log_return'].ewm(span=14, ad
 
 df_eth.dropna(inplace=True)
 
-df_eth.to_csv('v2/eth_xgb_dataset_v2.csv')
+df_eth.to_csv('xgb/eth_xgb_dataset.csv')

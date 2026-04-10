@@ -7,7 +7,7 @@ from sklearn.model_selection import TimeSeriesSplit
 import optuna
 import matplotlib.pyplot as plt
 
-df = pd.read_csv("v2/btc_xgb_dataset_v2.csv", index_col=0, parse_dates=True)
+df = pd.read_csv("xgb/btc_xgb_dataset.csv", index_col=0, parse_dates=True)
 df_close = pd.read_csv("Data/btc_final.csv", index_col=0, parse_dates=True)['Close']
 y = df['target_log_return']
 X = df.drop(columns=['target_log_return'])

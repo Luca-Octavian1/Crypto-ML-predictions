@@ -45,8 +45,6 @@ df_xgb['funding_rate_lag_2'] = df_xgb['funding_rate'].shift(2)
 
 df_xgb['log_return_7d'] = df_xgb['log_return'].rolling(7).sum()
 df_xgb['log_return_14d'] = df_xgb['log_return'].rolling(14).sum()
-df_xgb['ewma_log_return_7d'] = df_xgb['log_return'].ewm(span=7, adjust=False).mean()
-df_xgb['ewma_log_return_14d'] = df_xgb['log_return'].ewm(span=14, adjust=False).mean()
 
 df_xgb['volatility_7d'] = df_xgb['log_return'].rolling(7).std()
 df_xgb['ewma_vol_7d'] = df_xgb['log_return'].ewm(span=7, adjust=False).std()
@@ -116,4 +114,4 @@ df_xgb['ewma_sp500_log_return_14d'] = df_xgb['sp500_log_return'].ewm(span=14, ad
 
 df_xgb.dropna(inplace=True)
 
-df_xgb.to_csv('v2/btc_xgb_dataset_v2.csv')
+df_xgb.to_csv('xgb/btc_xgb_dataset.csv')
