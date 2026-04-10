@@ -1,6 +1,6 @@
 import pandas as pd
 import numpy as np
-from sklearn.preprocessing import RobustScaler
+from sklearn.preprocessing import RobustScaler, StandardScaler
 import xgboost as xgb
 from sklearn.metrics import mean_squared_error, mean_absolute_error, mean_absolute_percentage_error
 from sklearn.model_selection import TimeSeriesSplit
@@ -12,26 +12,35 @@ df_close = pd.read_csv("Data/btc_final.csv", index_col=0, parse_dates=True)['Clo
 y = df['target_log_return']
 X = df.drop(columns=['target_log_return'])
 
-# Selectam doar variabilele dorite in model
+
+# select_cols = [
+#     'log_return','fng_value', 'log_return_14d','ewma_vol_7d', 
+#     'ewma_vol_14d', 'range_7d', 'range_14d', 'funding_rate_7d', 
+#     'funding_rate_14d', 'ewma_funding_7d', 'rsi_14', 'ewma_sp500_log_return_7d', 
+#     'bollinger_b_pct'
+# ]
 select_cols = [
-    'log_return','fng_value',
-    'log_return_14d','ewma_vol_7d', 'ewma_vol_14d',
+    'log_return', 'log_return_lag_1', 'log_return_lag_2',
+    'daily_range_lag_1',
+    'volume_change', 'oi_change', 'fng_value',
+    'funding_rate', 'funding_rate_lag_1',
+    'log_return_7d', 'volatility_7d',
+    'ewma_vol_7d', 'ewma_vol_14d',
     'range_7d', 'range_14d',
-    'funding_rate_7d', 'funding_rate_14d', 'ewma_funding_7d',
-    'rsi_14', 'ewma_sp500_log_return_7d', 'bollinger_b_pct'
+    'volume_change_7d', 'oi_change_7d',
+    'sp500_log_return', 'sp500_log_return_lag_2',
+    'sp500_log_return_14d', 'ewma_sp500_log_return_7d'
 ]
 X = X[select_cols]
 
-# ===== Transformare Target (Volatility Scaling) =====
-# Evitam divizarea la zero. Volatility la momentul t nu include return-ul de la t+1 (target-ul).
-volatility_7d = df['ewma_vol_7d'].clip(lower=1e-8)
+# Evitam impartirea la zero setam valoarea minima a volatilitatii la 1e-8
+volatility_7d = df['volatility_7d'].clip(lower=1e-8)
 y_original = y.copy()
-y = y_original / volatility_7d  # Noul target devine Z-score-ul
+y = y_original / volatility_7d  # Noul target devine scorul Z
 
-# ===== Parametri Expanding Window =====
-CROSS_VAL_SIZE = 55  # marime fixa a ferestrei de cross-validare (zile)
+CROSS_VAL_SIZE = 55  # marime fixa a ferestrei de cross-validare pentru antrenare si prezicere
 
-# ===== Impartire date: 80% tuning, 20% test held-out =====
+# 80% date de antrenare, 20% date de test
 test_ratio = 0.20
 split_index = int(len(X) * (1 - test_ratio))
 
@@ -76,6 +85,7 @@ def train_and_predict_expanding(X_all, y_all, y_real_all, vol_all, test_start_id
         vol_day = vol_all.iloc[t]
 
         scaler = RobustScaler()
+        # scaler = StandardScaler()
         X_train_scaled = scaler.fit_transform(X_train)
         X_cv_scaled = scaler.transform(X_cv)
         X_test_scaled = scaler.transform(X_test_day)
@@ -102,7 +112,7 @@ def train_and_predict_expanding(X_all, y_all, y_real_all, vol_all, test_start_id
     return np.array(all_predictions_real), np.array(all_real), all_importances
 
 
-# functia obiectiv - expanding window pe datele de tuning (optimizare Directional Accuracy)
+# functia obiectiv - expanding window pe datele de tuning (optimizare scorul Z)
 def objective(trial):
     param = {
         'n_estimators': 1000,
@@ -112,8 +122,6 @@ def objective(trial):
 
         'learning_rate': trial.suggest_float('learning_rate', 0.005, 0.1, log=True),
         'max_depth': trial.suggest_int('max_depth', 3, 6),
-        'subsample': trial.suggest_float('subsample', 0.6, 1.0),
-        'colsample_bytree': trial.suggest_float('colsample_bytree', 0.6, 1.0),
         'min_child_weight': trial.suggest_int('min_child_weight', 5, 25),
         'gamma': trial.suggest_float('gamma', 0.0, 0.01),
         'reg_alpha': trial.suggest_float('reg_alpha', 0.0001, 1.0, log=True),
@@ -140,6 +148,7 @@ def objective(trial):
         y_cross_val = y_train_full.iloc[-cross_val_size:]
 
         scaler = RobustScaler()
+        # scaler = StandardScaler()
         X_train_scaled = scaler.fit_transform(X_train)
         X_cross_val_scaled = scaler.transform(X_cross_val)
         X_test_scaled = scaler.transform(X_test)
@@ -185,14 +194,12 @@ if __name__ == "__main__":
         'objective': 'reg:squarederror',
         'random_state': 42,
         'early_stopping_rounds': 50,
-        'learning_rate': 0.033422529399673676,
-        'max_depth': 4,
-        'subsample': 1,
-        'colsample_bytree': 1,
-        'min_child_weight': 19,
-        'gamma': 0.009719224331232392,
-        'reg_alpha': 0.6064751223083327,
-        'reg_lambda': 1.188856938125285,
+        'learning_rate': 0.08924369218740674,
+        'max_depth': 5,
+        'min_child_weight': 11,
+        'gamma': 0.008081778244439225,
+        'reg_alpha': 0.008348724776227083,
+        'reg_lambda': 0.7435977057946339,
     }
 
     print("\nEvaluare finala cu Expanding Window pe setul held-out...")
@@ -210,7 +217,7 @@ if __name__ == "__main__":
         collect_importances=True
     )
 
-    test_indices = X_test_final.index[:len(y_pred)]
+    test_indices = X_test_final.index
 
     # Metrici pe log returns
     final_mae = mean_absolute_error(y_real, y_pred)
