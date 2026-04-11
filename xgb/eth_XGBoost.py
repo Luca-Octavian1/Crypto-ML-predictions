@@ -14,17 +14,13 @@ X = df.drop(columns=['target_log_return'])
 
 # Selectam doar variabilele dorite in model
 select_cols = [
-    'log_return', 'log_return_lag_1', 'log_return_lag_2',
-    'daily_range_lag_1',
-    'volume_change', 'oi_change', 'fng_value',
-    'funding_rate', 'funding_rate_lag_1',
-    'log_return_7d', 'volatility_7d',
-    'ewma_vol_7d', 'ewma_vol_14d',
-    'range_7d', 'range_14d',
-    'volume_change_7d', 'oi_change_7d',
-    'sp500_log_return', 'sp500_log_return_lag_2',
-    'sp500_log_return_14d', 'ewma_sp500_log_return_7d'
+    'log_return', 'log_return_lag_1', 'log_return_lag_2','daily_range_lag_1',
+    'volume_change', 'oi_change', 'fng_value', 'funding_rate', 'funding_rate_lag_1',
+    'log_return_7d', 'volatility_7d', 'ewma_vol_7d', 'ewma_vol_14d',
+    'range_7d', 'range_14d', 'volume_change_7d', 'oi_change_7d', 'sp500_log_return', 
+    'sp500_log_return_lag_2', 'sp500_log_return_14d', 'ewma_sp500_log_return_7d'
 ]
+
 X = X[select_cols]
 
 # ===== Transformare Target (Volatility Scaling) =====
@@ -107,20 +103,19 @@ def train_and_predict_expanding(X_all, y_all, y_real_all, vol_all, test_start_id
     return np.array(all_predictions_real), np.array(all_real), all_importances
 
 
-# functia obiectiv - expanding window pe datele de tuning (optimizare Directional Accuracy)
+# functia obiectiv - expanding window pe datele de tuning (optimizare scorul Z)
 def objective(trial):
     param = {
         'n_estimators': 1000,
         'objective': 'reg:squarederror',
-        'random_state': 105,
         'early_stopping_rounds': 50,
 
         'learning_rate': trial.suggest_float('learning_rate', 0.005, 0.1, log=True),
         'max_depth': trial.suggest_int('max_depth', 2, 5),
-        'min_child_weight': trial.suggest_int('min_child_weight', 10, 50),
+        'min_child_weight': trial.suggest_int('min_child_weight', 5, 25),
         'gamma': trial.suggest_float('gamma', 0.0, 0.3),
         'reg_alpha': trial.suggest_float('reg_alpha', 0.001, 3.0, log=True),
-        'reg_lambda': trial.suggest_float('reg_lambda', 0.1, 5.0, log=True)
+        'reg_lambda': trial.suggest_float('reg_lambda', 0.1, 3.0, log=True)
     }
 
     all_predictions = []
@@ -186,7 +181,6 @@ if __name__ == "__main__":
     best_params = {
         'n_estimators': 1000,
         'objective': 'reg:squarederror',
-        'random_state': 102,
         'early_stopping_rounds': 50,
         'learning_rate': 0.020926639875818824,
         'max_depth': 2,

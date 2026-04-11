@@ -13,23 +13,12 @@ y = df['target_log_return']
 X = df.drop(columns=['target_log_return'])
 
 
-# select_cols = [
-#     'log_return','fng_value', 'log_return_14d','ewma_vol_7d', 
-#     'ewma_vol_14d', 'range_7d', 'range_14d', 'funding_rate_7d', 
-#     'funding_rate_14d', 'ewma_funding_7d', 'rsi_14', 'ewma_sp500_log_return_7d', 
-#     'bollinger_b_pct'
-# ]
 select_cols = [
-    'log_return', 'log_return_lag_1', 'log_return_lag_2',
-    'daily_range_lag_1',
-    'volume_change', 'oi_change', 'fng_value',
-    'funding_rate', 'funding_rate_lag_1',
-    'log_return_7d', 'volatility_7d',
-    'ewma_vol_7d', 'ewma_vol_14d',
-    'range_7d', 'range_14d',
-    'volume_change_7d', 'oi_change_7d',
-    'sp500_log_return', 'sp500_log_return_lag_2',
-    'sp500_log_return_14d', 'ewma_sp500_log_return_7d'
+    'log_return', 'log_return_lag_1', 'log_return_lag_2','daily_range_lag_1',
+    'volume_change', 'oi_change', 'fng_value', 'funding_rate', 'funding_rate_lag_1',
+    'log_return_7d', 'volatility_7d', 'ewma_vol_7d', 'ewma_vol_14d',
+    'range_7d', 'range_14d', 'volume_change_7d', 'oi_change_7d', 'sp500_log_return', 
+    'sp500_log_return_lag_2', 'sp500_log_return_14d', 'ewma_sp500_log_return_7d'
 ]
 X = X[select_cols]
 
@@ -116,14 +105,13 @@ def objective(trial):
     param = {
         'n_estimators': 1000,
         'objective': 'reg:squarederror',
-        'random_state': 105,
         'early_stopping_rounds': 50,
 
         'learning_rate': trial.suggest_float('learning_rate', 0.005, 0.1, log=True),
-        'max_depth': trial.suggest_int('max_depth', 3, 6),
+        'max_depth': trial.suggest_int('max_depth', 2, 5),
         'min_child_weight': trial.suggest_int('min_child_weight', 5, 25),
-        'gamma': trial.suggest_float('gamma', 0.0, 0.01),
-        'reg_alpha': trial.suggest_float('reg_alpha', 0.0001, 1.0, log=True),
+        'gamma': trial.suggest_float('gamma', 0.0, 0.3),
+        'reg_alpha': trial.suggest_float('reg_alpha', 0.001, 3.0, log=True),
         'reg_lambda': trial.suggest_float('reg_lambda', 0.1, 3.0, log=True)
     }
 
@@ -190,7 +178,6 @@ if __name__ == "__main__":
     best_params = {
         'n_estimators': 1000,
         'objective': 'reg:squarederror',
-        'random_state': 42,
         'early_stopping_rounds': 50,
         'learning_rate': 0.08924369218740674,
         'max_depth': 5,
