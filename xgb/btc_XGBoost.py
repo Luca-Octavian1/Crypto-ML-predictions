@@ -217,6 +217,7 @@ if __name__ == "__main__":
     results['close_today'] = df_close.loc[results.index].values
     results['predicted_price'] = results['close_today'] * np.exp(results['pred_log_return'])
     results['actual_price'] = results['close_today'] * np.exp(results['real_log_return'])
+    results.to_csv("Ansamblu/btc_xgb_prices.csv")
 
     final_mape = mean_absolute_percentage_error(results['actual_price'], results['predicted_price']) * 100
 

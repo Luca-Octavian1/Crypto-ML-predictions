@@ -70,29 +70,16 @@ def create_sequences(X, y, time_steps):
 class LuongAttention(nn.Module):
     def __init__(self, hidden_size):
         super(LuongAttention, self).__init__()
-        # W_a pentru a calcula scorurile Luong 'general'
-        self.W_a = nn.Linear(hidden_size, hidden_size)
+        self.W_a = nn.Linear(hidden_size, hidden_size) # to compute scores
 
     def forward(self, hidden, encoder_outputs):
-        # hidden: (1, batch_size, hidden_size)
+        # hidden: (num_layers (1), batch_size, hidden_size)
         # encoder_outputs: (batch_size, time_steps, hidden_size)
-
-        # Eliminam prima dimensiune specifică numarului de layer-uri a GRU-ului
         hidden = hidden.squeeze(0)  # (batch_size, hidden_size)
-
-        # Aplicam stratul W_a tuturor vectorilor de ieșire per pas temporal
         energy = self.W_a(encoder_outputs)  # (batch_size, time_steps, hidden_size)
-
-        # Adăugam ultima dimensiune vectorului hidden (pentru Batch Matrix Multiplication)
         hidden_unsqueeze = hidden.unsqueeze(2)  # (batch_size, hidden_size, 1)
-        
-        # score (produs scalar între energy si starea hidden) -> (batch_size, time_steps, 1)
-        score = torch.bmm(energy, hidden_unsqueeze)
-
-        # attention_weights (normalizat pe baza pasilor de timp utilizand functia Softmax)
-        attention_weights = torch.softmax(score, dim=1)
-
-        # Aplicăm ponderile (scorurile) pentru a forma Context Vector
+        score = torch.bmm(energy, hidden_unsqueeze) # (batch_size, time_steps, 1)
+        attention_weights = torch.softmax(score, dim=1) # (batch_size, time_steps, 1)
         context_vector = attention_weights * encoder_outputs  # (batch_size, time_steps, hidden_size)
         context_vector = torch.sum(context_vector, dim=1)  # (batch_size, hidden_size)
 
@@ -386,15 +373,16 @@ if __name__ == "__main__":
     real_close = df_close.loc[test_dates].values
 
     # Deplasăm indexul cu o zi înainte pentru că valorile calculate reprezintă prețurile pentru T+1
-    target_dates = test_dates + pd.Timedelta(days=1)
+    # target_dates = test_dates + pd.Timedelta(days=1)
 
     df_prices = pd.DataFrame({
         'Real_log_return': real_values,
         'Pred_log_return': pred_values,
         'Real_Close': np.exp(real_values) * real_close,
         'Predicted_Close': np.exp(pred_values) * real_close 
-    }, index=target_dates)
-    
+    }, index=test_dates)
+    # }, index=target_dates)
+    df_prices.to_csv("Ansamblu/btc_gru_prices.csv")
     mape_test = np.mean(np.abs((df_prices['Real_Close'] - df_prices['Predicted_Close']) / df_prices['Real_Close'])) * 100
     print(f"MAPE Test (Preturi): {mape_test:.2f}%")
 

@@ -385,15 +385,16 @@ if __name__ == "__main__":
     real_close = df_close.loc[test_dates].values
 
     # Deplasăm indexul cu o zi înainte pentru că valorile calculate reprezintă prețurile pentru T+1
-    target_dates = test_dates + pd.Timedelta(days=1)
+    # target_dates = test_dates + pd.Timedelta(days=1)
 
     df_prices = pd.DataFrame({
         'Real_log_return': real_values,
         'Pred_log_return': pred_values,
         'Real_Close': np.exp(real_values) * real_close,
         'Predicted_Close': np.exp(pred_values) * real_close 
-    }, index=target_dates)
-    
+    # }, index=target_dates)
+    }, index=test_dates)
+    df_prices.to_csv("Ansamblu/eth_gru_prices.csv")
     mape_test = np.mean(np.abs((df_prices['Real_Close'] - df_prices['Predicted_Close']) / df_prices['Real_Close'])) * 100
     print(f"MAPE Test (Preturi): {mape_test:.2f}%")
 

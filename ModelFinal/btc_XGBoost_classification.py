@@ -15,10 +15,9 @@ X = df.drop(columns=['target_log_return'])
 
 select_cols = [
     'log_return',
-    'daily_range_lag_1', 'daily_range_lag_2',
-    'volume_change_lag_1', 'oi_change_lag_1',
+    'daily_range_lag_1', 'daily_range_lag_2', 'oi_change_lag_1',
     'oi_change_lag_2',
-    'log_return_14d', 'volatility_7d', 'volume_change_7d',
+    'log_return_14d', 'volume_change_7d',
     'funding_rate_7d', 'macd_line',
     'rsi_14', 'bollinger_b_pct',
     'sp500_log_return_14d',
@@ -187,12 +186,12 @@ if __name__ == "__main__":
         'n_estimators': 1000,
         'objective': 'binary:logistic',
         'early_stopping_rounds': 50,
-        'learning_rate': 0.01525520833950345,
-    'max_depth': 2,
-    'min_child_weight': 24,
-    'gamma': 0.03765722733309197,
-    'reg_alpha': 0.8637505656757779,
-    'reg_lambda': 0.9723258607239171,
+       'learning_rate': 0.07492258480895983,
+    'max_depth': 4,
+    'min_child_weight': 21,
+    'gamma': 0.01892584309279483,
+    'reg_alpha': 0.002512999179326798,
+    'reg_lambda': 2.0110102797070644,
     }
 
     print("\nEvaluare finala cu Expanding Window pe setul held-out...")
