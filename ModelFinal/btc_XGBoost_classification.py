@@ -14,16 +14,14 @@ X = df.drop(columns=['target_log_return'])
 
 
 select_cols = [
-    'log_return', 'log_return_lag_1', 'log_return_lag_2',
+    'log_return',
     'daily_range_lag_1', 'daily_range_lag_2',
-    'volume_change_lag_1', 'volume_change_lag_2', 'oi_change_lag_1',
-    'oi_change_lag_2', 'fng_value_lag_1',
-    'funding_rate',
+    'volume_change_lag_1', 'oi_change_lag_1',
+    'oi_change_lag_2',
     'log_return_14d', 'volatility_7d', 'volume_change_7d',
-    'volume_change_14d', 'oi_change_7d', 'oi_change_14d',
     'funding_rate_7d', 'macd_line',
-    'macd_histogram', 'rsi_14', 'bollinger_b_pct', 'sp500_log_return',
-    'sp500_log_return_lag_1', 'sp500_log_return_14d',
+    'rsi_14', 'bollinger_b_pct',
+    'sp500_log_return_14d',
     'ewma_sp500_log_return_7d'
 ]
 X = X[select_cols]
@@ -189,12 +187,12 @@ if __name__ == "__main__":
         'n_estimators': 1000,
         'objective': 'binary:logistic',
         'early_stopping_rounds': 50,
-        'learning_rate': 0.010705512175649853,
-        'max_depth': 5,
-        'min_child_weight': 24,
-        'gamma': 0.257926012654827,
-        'reg_alpha': 0.019792528053851708,
-        'reg_lambda': 0.1330646361474851,
+        'learning_rate': 0.01525520833950345,
+    'max_depth': 2,
+    'min_child_weight': 24,
+    'gamma': 0.03765722733309197,
+    'reg_alpha': 0.8637505656757779,
+    'reg_lambda': 0.9723258607239171,
     }
 
     print("\nEvaluare finala cu Expanding Window pe setul held-out...")
