@@ -104,7 +104,7 @@ class GRUModel(nn.Module):
     """
     def __init__(self, input_size, units, dropout_rate):
         super(GRUModel, self).__init__()
-        # batch_first=True asigură input de tip (batch, seq, feature) ca în Keras
+        # batch_first=True asA tryigură input de tip (batch, seq, feature) ca în Keras
         self.gru = nn.GRU(input_size=input_size, hidden_size=units, batch_first=True)
         self.attention = LuongAttention(hidden_size=units)
         self.dropout = nn.Dropout(dropout_rate)
@@ -356,26 +356,26 @@ if __name__ == "__main__":
 
 
     best_params = {
-        'units': 75,
-    'dropout_rate': 0,
-    'learning_rate': 0.00028356057367806634,
-    'weight_decay': 0.0024024998310307813,
-    'time_steps': 74,
+        'units': 111,
+    'dropout_rate': 0.11500413872897386,
+    'learning_rate': 0.00930312165755326,
+    'weight_decay': 0.0030896741235744134,
+    'time_steps': 86,
     }
-    
+
     pred_z, real_z = walk_forward_test(X, y, split_index, time_steps=best_params['time_steps'], params=best_params)
-    
+
     # Rescalam previziunile si valorile reale (scoruri Z) inapoi la log returns
     test_volatility = volatility_7d.iloc[split_index : split_index + len(pred_z)].values
-    
+
     pred_values = pred_z * test_volatility
     real_values = real_z * test_volatility
-    
+
     mae_test = mean_absolute_error(real_values, pred_values)
     mae_naive = mean_absolute_error(real_values, np.zeros(len(real_values)))
     rmse_test = np.sqrt(np.mean((real_values - pred_values)**2))
     da_test = np.mean(np.sign(real_values) == np.sign(pred_values)) * 100
-    
+
     print(f"MAE Test: {mae_test:.5f}")
     print(f"MAE Naive: {mae_naive:.5f}")
     print(f"RMSE Test: {rmse_test:.5f}")
@@ -391,7 +391,7 @@ if __name__ == "__main__":
         'Real_log_return': real_values,
         'Pred_log_return': pred_values,
         'Real_Close': np.exp(real_values) * real_close,
-        'Predicted_Close': np.exp(pred_values) * real_close 
+        'Predicted_Close': np.exp(pred_values) * real_close
     # }, index=target_dates)
     }, index=test_dates)
     df_prices.to_csv("Ansamblu/eth_gru_prices.csv")
