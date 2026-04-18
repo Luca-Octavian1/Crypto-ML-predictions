@@ -11,5 +11,7 @@ select_cols = [
     'funding_rate_14d', 'ewma_funding_7d', 'day_of_week', 'macd_line',
     'macd_histogram', 'rsi_14', 'bollinger_b_pct', 'sp500_log_return',
     'sp500_log_return_lag_1', 'sp500_log_return_lag_2', 'sp500_log_return_7d', 'sp500_log_return_14d',
-    'ewma_sp500_log_return_7d', 'ewma_sp500_log_return_14d'
+    'ewma_sp500_log_return_7d', 'ewma_sp500_log_return_14d',
+    'volatility_14d', 'volatility_28d', 'volatility_56d',
+    'ewma_vol_14d', 'ewma_vol_28d', 'ewma_vol_56d',
 ]

@@ -18,7 +18,7 @@ def seed_everything(seed=42):
     torch.backends.cudnn.deterministic = True
     torch.backends.cudnn.benchmark = False
 
-seed_everything(22)
+seed_everything(42)
 
 @torch.jit.script
 def compute_active_loss(y_pred: torch.Tensor, base_loss: torch.Tensor, flat_penalty: float, flat_threshold: float):
@@ -31,10 +31,9 @@ device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 print(f"Utilizare device: {device}")
 
 selected_cols = [
-    'log_return', 'daily_range', 'volume_change', 'oi_change',
-    'fng_value', 'funding_rate', 
-    'ewma_vol_14d', 'day_sin', 'day_cos', 'macd_line', 
-    'macd_histogram', 'rsi_14', 'bollinger_b_pct', 'sp500_log_return',
+    'log_return', 'volume_change', 'oi_change',
+    'funding_rate', 'macd_histogram', 'bollinger_b_pct',
+    'sp500_log_return', 'volatility_7d'
 ]
 
 df = pd.read_csv("gru/eth_gru_dataset.csv", index_col=0, parse_dates=True)
@@ -74,7 +73,7 @@ def create_sequences(X, y, time_steps):
 
 
 class ActiveTradingLoss(nn.Module):
-    def __init__(self, flat_penalty=1.5, flat_threshold=0.2):
+    def __init__(self, flat_penalty=1.75, flat_threshold=0.25):
         """
         flat_penalty: Multiplicator dacă predicția e prea aproape de 0 (timidă).
         flat_threshold: Limita "zonei moarte". 
@@ -90,32 +89,20 @@ class ActiveTradingLoss(nn.Module):
         base_loss = self.mae_loss(y_pred, y_true)
         return compute_active_loss(y_pred, base_loss, self.flat_penalty, self.flat_threshold)
 
+
 class LuongAttention(nn.Module):
     def __init__(self, hidden_size):
         super(LuongAttention, self).__init__()
-        # W_a pentru a calcula scorurile Luong 'general'
-        self.W_a = nn.Linear(hidden_size, hidden_size)
+        self.W_a = nn.Linear(hidden_size, hidden_size) # to compute scores
 
     def forward(self, hidden, encoder_outputs):
-        # hidden: (1, batch_size, hidden_size)
+        # hidden: (num_layers (1), batch_size, hidden_size)
         # encoder_outputs: (batch_size, time_steps, hidden_size)
-
-        # Eliminam prima dimensiune specifică numarului de layer-uri a GRU-ului
         hidden = hidden.squeeze(0)  # (batch_size, hidden_size)
-
-        # Aplicam stratul W_a tuturor vectorilor de ieșire per pas temporal
         energy = self.W_a(encoder_outputs)  # (batch_size, time_steps, hidden_size)
-
-        # Adăugam ultima dimensiune vectorului hidden (pentru Batch Matrix Multiplication)
         hidden_unsqueeze = hidden.unsqueeze(2)  # (batch_size, hidden_size, 1)
-        
-        # score (produs scalar între energy si starea hidden) -> (batch_size, time_steps, 1)
-        score = torch.bmm(energy, hidden_unsqueeze)
-
-        # attention_weights (normalizat pe baza pasilor de timp utilizand functia Softmax)
-        attention_weights = torch.softmax(score, dim=1)
-
-        # Aplicăm ponderile (scorurile) pentru a forma Context Vector
+        score = torch.bmm(energy, hidden_unsqueeze) # (batch_size, time_steps, 1)
+        attention_weights = torch.softmax(score, dim=1) # (batch_size, time_steps, 1)
         context_vector = attention_weights * encoder_outputs  # (batch_size, time_steps, hidden_size)
         context_vector = torch.sum(context_vector, dim=1)  # (batch_size, hidden_size)
 
@@ -329,7 +316,7 @@ def cross_validate_gru(trial, units, dropout_rate, learning_rate, weight_decay, 
         # Evaluam performanta pe fold-ul de validare (aflam MAE-ul)
         model.eval()
         fold_loss = 0.0
-        criterion = ActiveTradingLoss()
+        criterion =  ActiveTradingLoss()
         with torch.no_grad():
             for X_batch, y_batch in val_loader:
                 X_batch, y_batch = X_batch.to(device), y_batch.to(device)
@@ -380,11 +367,11 @@ if __name__ == "__main__":
 
 
     best_params = {
-        'units': 36,
-    'dropout_rate': 0.23156836022579108,
-    'learning_rate': 0.005609764132049487,
-    'weight_decay': 0.0001031714706245935,
-    'time_steps': 60,
+    'units': 100,
+    'dropout_rate': 0.1002181817520812,
+    'learning_rate': 0.008851215448582537,
+    'weight_decay': 6.242023705452468e-05,
+    'time_steps': 42,
     }
     
     pred_z, real_z = walk_forward_test(X, y, split_index, time_steps=best_params['time_steps'], params=best_params)
@@ -409,15 +396,16 @@ if __name__ == "__main__":
     real_close = df_close.loc[test_dates].values
 
     # Deplasăm indexul cu o zi înainte pentru că valorile calculate reprezintă prețurile pentru T+1
-    target_dates = test_dates + pd.Timedelta(days=1)
+    # target_dates = test_dates + pd.Timedelta(days=1)
 
     df_prices = pd.DataFrame({
         'Real_log_return': real_values,
         'Pred_log_return': pred_values,
         'Real_Close': np.exp(real_values) * real_close,
         'Predicted_Close': np.exp(pred_values) * real_close 
-    }, index=target_dates)
-    
+    }, index=test_dates)
+    # }, index=target_dates)
+    df_prices.to_csv("Ansamblu/btc_gru_prices.csv")
     mape_test = np.mean(np.abs((df_prices['Real_Close'] - df_prices['Predicted_Close']) / df_prices['Real_Close'])) * 100
     print(f"MAPE Test (Preturi): {mape_test:.2f}%")
 
