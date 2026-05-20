@@ -317,31 +317,32 @@ def objective(trial):
     
     return cross_validate_gru(trial, **params)
 
+def run_optuna():
+    print("Se intializeaza Optuna pentru hyperparameter tuning (TimeSeriesSplit)")
+    study = optuna.create_study(direction='minimize', pruner=optuna.pruners.MedianPruner())
+    study.optimize(objective, n_trials=50)
+    print("\n" + "=" * 40)
+    print("Tuning Complet! Cele mai bune rezultate:")
+    print("=" * 40)
+    print(f"Cel mai bun MAE: {study.best_value:.5f}")
+    print("Cei mai buni hiperparametri:")
+    for key, value in study.best_params.items():
+        print(f"    '{key}': {value},")
 
-if __name__ == "__main__":
-
-    # # === OPTUNA HYPERPARAMETER TUNING ===
-    # print("Se intializeaza Optuna pentru hyperparameter tuning (TimeSeriesSplit)")
-    # study = optuna.create_study(direction='minimize', pruner=optuna.pruners.MedianPruner())
-    # study.optimize(objective, n_trials=50)
-    # print("\n" + "=" * 40)
-    # print("Tuning Complet! Cele mai bune rezultate:")
-    # print("=" * 40)
-    # print(f"Cel mai bun MAE: {study.best_value:.5f}")
-    # print("Cei mai buni hiperparametri:")
-    # for key, value in study.best_params.items():
-    #     print(f"    '{key}': {value},")
-
-
-    best_params = {
-        'units': 54,
-        'dropout_rate': 0.23414333471821186,
-        'learning_rate': 0.00035019689381162535,
-        'weight_decay': 1.6873023889721807e-05,
-        'time_steps': 7,
-    }
-    
-    pred_values, real_values = walk_forward_test(X, y, split_index, time_steps=best_params['time_steps'], params=best_params)
+def run_final_test(cv_set=False):
+    if cv_set == False:
+        print(f"\n--- Evaluare pe Setul de Test Held-Out ---")
+        pred_values, real_values = walk_forward_test(X, y, split_index, time_steps=best_params['time_steps'], params=best_params)
+        test_dates = X_test_final.index[:len(pred_values)]
+    else:
+        print(f"\n--- Evaluare pe Setul de Cross-Validation (Ultimul Fold) ---")
+        tss = TimeSeriesSplit(n_splits=5)
+        splits = list(tss.split(X_tune))
+        train_index, val_index = splits[-1]
+        val_start_index = val_index[0]
+        
+        pred_values, real_values = walk_forward_test(X_tune, y_tune, val_start_index, time_steps=best_params['time_steps'], params=best_params)
+        test_dates = X_tune.iloc[val_start_index:].index[:len(pred_values)]
     
     mae_test = mean_absolute_error(real_values, pred_values)
     mae_naive = mean_absolute_error(real_values, np.zeros(len(real_values)))
@@ -353,7 +354,6 @@ if __name__ == "__main__":
     print(f"RMSE Test: {rmse_test:.5f}")
     print(f"Directional Accuracy Test: {da_test:.2f}%")
 
-    test_dates = X_test_final.index[:len(pred_values)]
     real_close = df_close.loc[test_dates].values
 
     # Deplasăm indexul cu o zi înainte pentru că valorile calculate reprezintă prețurile pentru T+1
@@ -411,3 +411,23 @@ if __name__ == "__main__":
     plt.grid(axis='y', linestyle='--', alpha=0.5)
     plt.tight_layout()
     plt.show()
+
+
+
+if __name__ == "__main__":
+
+    # run_optuna()
+
+    best_params = {
+    'units': 79,
+    'dropout_rate': 0.2073799746949405,
+    'learning_rate': 0.003048045336905133,
+    'weight_decay': 0.002950251045761253,
+        'time_steps': 7,
+    }
+    
+    # run_final_test(cv_set=True)
+
+    run_final_test()
+    
+    

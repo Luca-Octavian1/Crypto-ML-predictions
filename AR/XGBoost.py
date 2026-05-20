@@ -139,48 +139,54 @@ def objective(trial):
     return mean_absolute_error(all_real, all_predictions)
 
 
-if __name__ == "__main__":
-    # # --- 1. Tuning ---
-    # print("Se intializeaza Optuna pentru hyperparameter tuning (Expanding Window)")
-    # study = optuna.create_study(direction='minimize', pruner=optuna.pruners.NopPruner())
-    # study.optimize(objective, n_trials=200)
-    # print("\n" + "=" * 40)
-    # print("Tuning Complet! Cele mai bune rezultate:")
-    # print("=" * 40)
-    # print(f"Cel mai bun MAE: {study.best_value:.5f}")
-    # print("Cei mai buni hiperparametri:")
+def run_optuna():
+    print("Se intializeaza Optuna pentru hyperparameter tuning (Expanding Window)")
+    study = optuna.create_study(direction='minimize', pruner=optuna.pruners.NopPruner())
+    study.optimize(objective, n_trials=200)
+    print("\n" + "=" * 40)
+    print("Tuning Complet! Cele mai bune rezultate:")
+    print("=" * 40)
+    print(f"Cel mai bun MAE: {study.best_value:.5f}")
+    print("Cei mai buni hiperparametri:")
     
-    # for key, value in study.best_params.items():
-    #     print(f"    '{key}': {value},")
+    for key, value in study.best_params.items():
+        print(f"    '{key}': {value},")
 
-    #--- 2. Evaluarea Finala pe setul held-out (Expanding Window, zi cu zi) ---
-    best_params = {
-        'n_estimators': 1000,
-        'objective': 'reg:squarederror',
-        'early_stopping_rounds': 50,
-        'learning_rate': 0.01655497430223919,
-        'max_depth': 6,
-        'min_child_weight': 12,
-        'gamma': 8.716948742560525e-05,
-        'reg_alpha': 0.07721842496806672,
-        'reg_lambda': 0.07309316604664141,
-    }
 
-    print("\nEvaluare finala cu Expanding Window pe setul held-out...")
-    print(f"Se re-antreneaza modelul pe toate datele disponibile pentru fiecare din cele {len(X_test_final)} zile de test...")
-
+def run_final_test(cv_set=False):
+    if cv_set == False:
+        print("\n--- Evaluare pe Setul de Test Held-Out ---")
+        print(f"Se re-antreneaza modelul pe toate datele disponibile pentru fiecare din cele {len(X_test_final)} zile de test...")
+        
     # Folosim TOATE datele (tune + test) ca sursa, dar prezicem doar indicii test
     # Pentru fiecare zi t, modelul se antreneaza pe TOATE datele de la inceput pana la t
-    y_pred, y_real, importances = train_and_predict_expanding(
-        X, y,
-        y_real_all=y.copy(),
-        test_start_idx=split_index,
-        test_end_idx=len(X),
-        params=best_params,
-        collect_importances=True
-    )
-
-    test_indices = X_test_final.index
+        y_pred, y_real, importances = train_and_predict_expanding(
+            X, y,
+            y_real_all=y.copy(),
+            test_start_idx=split_index,
+            test_end_idx=len(X),
+            params=best_params,
+            collect_importances=True
+        )
+        test_indices = X_test_final.index
+    else:
+        print("\n--- Evaluare pe Setul de Cross-Validation (Ultimul Fold) ---")
+        tss = TimeSeriesSplit(n_splits=5)
+        splits = list(tss.split(X_tune))
+        train_index, val_index = splits[-1]
+        val_start_index = val_index[0]
+        
+        print(f"Se re-antreneaza modelul pentru fiecare din cele {len(val_index)} zile din ultimul fold CV...")
+        
+        y_pred, y_real, importances = train_and_predict_expanding(
+            X_tune, y_tune,
+            y_real_all=y_tune.copy(),
+            test_start_idx=val_start_index,
+            test_end_idx=len(X_tune),
+            params=best_params,
+            collect_importances=True
+        )
+        test_indices = X_tune.iloc[val_start_index:len(X_tune)].index
 
     # Metrici pe log returns
     final_mae = mean_absolute_error(y_real, y_pred)
@@ -207,7 +213,7 @@ if __name__ == "__main__":
     directional_accuracy = np.mean(pred_direction == real_direction) * 100
 
     print("\n" + "=" * 40)
-    print("REZULTATE FINALE - EXPANDING WINDOW (HELD-OUT)")
+    print("REZULTATE FINALE - EXPANDING WINDOW")
     print("=" * 40)
     print(f"Perioada test: {test_indices[0].date()} -> {test_indices[-1].date()} ({len(y_pred)} zile)")
     print(f"MAE Global: {final_mae:.5f}")
@@ -273,7 +279,7 @@ if __name__ == "__main__":
     plt.plot(results.index, results['pred_price'], label='Pret Prezis', linewidth=1, alpha=0.7)
     plt.xlabel('Data')
     plt.ylabel('Pret BTC (USD)')
-    plt.title('XGBoost Expanding Window: Pret Real vs Pret Prezis (Held-Out)')
+    plt.title('XGBoost Expanding Window: Pret Real vs Pret Prezis')
     plt.legend()
     plt.grid(axis='y', linestyle='--', alpha=0.5)
     plt.tight_layout()
@@ -285,8 +291,27 @@ if __name__ == "__main__":
     plt.plot(results.index, results['pred_log_return'], label='Log Return Prezis', linewidth=1, alpha=0.7)
     plt.xlabel('Data')
     plt.ylabel('Log Return')
-    plt.title('XGBoost Expanding Window: Log Return Real vs Prezis (Held-Out)')
+    plt.title('XGBoost Expanding Window: Log Return Real vs Prezis')
     plt.legend()
     plt.grid(axis='y', linestyle='--', alpha=0.5)
     plt.tight_layout()
     plt.show()
+
+if __name__ == "__main__":
+    run_optuna()
+
+    best_params = {
+        'n_estimators': 1000,
+        'objective': 'reg:squarederror',
+        'early_stopping_rounds': 50,
+        'learning_rate': 0.01655497430223919,
+        'max_depth': 6,
+        'min_child_weight': 12,
+        'gamma': 8.716948742560525e-05,
+        'reg_alpha': 0.07721842496806672,
+        'reg_lambda': 0.07309316604664141,
+    }
+
+ 
+    # run_final_test(cv_set=True)
+    # run_final_test()
