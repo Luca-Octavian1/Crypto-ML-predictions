@@ -1,0 +1,72 @@
+=== REZULTATE TUNING ROBUST GRU ===
+
+Iteratia 1:
+Seed antrenare Optuna: 66910
+Parametri: {'units': 109, 'dropout_rate': 0.22818070806152313, 'learning_rate': 0.0008664368535541157, 'weight_decay': 0.0011051607644225155, 'time_steps': 7}
+DA: Medie = 49.59%, StdDev = 1.40%
+MAE: Medie = 0.01925, StdDev = 0.00025
+Simulare Investitionala (Profit/Pierdere %): Medie = 11.73%, StdDev = 34.25%
+--------------------------------------------------
+Iteratia 2:
+Seed antrenare Optuna: 89112
+Parametri: {'units': 100, 'dropout_rate': 0.15331689258650108, 'learning_rate': 0.005197743909505328, 'weight_decay': 1.3545673159727606e-05, 'time_steps': 7}
+DA: Medie = 49.75%, StdDev = 2.18%
+MAE: Medie = 0.02072, StdDev = 0.00117
+Simulare Investitionala (Profit/Pierdere %): Medie = 9.73%, StdDev = 15.02%
+--------------------------------------------------
+Iteratia 3:
+Seed antrenare Optuna: 9126
+Parametri: {'units': 63, 'dropout_rate': 0.12928709842108388, 'learning_rate': 0.0025874133560244037, 'weight_decay': 0.0006323374623797662, 'time_steps': 7}
+DA: Medie = 50.41%, StdDev = 1.16%
+MAE: Medie = 0.01960, StdDev = 0.00046
+Simulare Investitionala (Profit/Pierdere %): Medie = 8.38%, StdDev = 12.57%
+--------------------------------------------------
+Iteratia 4:
+Seed antrenare Optuna: 32590
+Parametri: {'units': 36, 'dropout_rate': 0.29333084132665865, 'learning_rate': 0.008883802936216396, 'weight_decay': 0.009746009532833682, 'time_steps': 7}
+DA: Medie = 48.85%, StdDev = 1.08%
+MAE: Medie = 0.02095, StdDev = 0.00069
+Simulare Investitionala (Profit/Pierdere %): Medie = -7.00%, StdDev = 13.14%
+--------------------------------------------------
+Iteratia 5:
+Seed antrenare Optuna: 84674
+Parametri: {'units': 34, 'dropout_rate': 0.20792909863848352, 'learning_rate': 0.009928758297995841, 'weight_decay': 0.00016400261668422837, 'time_steps': 7}
+DA: Medie = 52.30%, StdDev = 2.18%
+MAE: Medie = 0.01982, StdDev = 0.00068
+Simulare Investitionala (Profit/Pierdere %): Medie = 53.78%, StdDev = 36.91%
+--------------------------------------------------
+Iteratia 6:
+Seed antrenare Optuna: 57054
+Parametri: {'units': 81, 'dropout_rate': 0.14587646266107132, 'learning_rate': 0.0031065902821743084, 'weight_decay': 0.00678877602521526, 'time_steps': 7}
+DA: Medie = 49.34%, StdDev = 1.67%
+MAE: Medie = 0.02017, StdDev = 0.00083
+Simulare Investitionala (Profit/Pierdere %): Medie = 4.31%, StdDev = 39.37%
+--------------------------------------------------
+Iteratia 7:
+Seed antrenare Optuna: 98647
+Parametri: {'units': 92, 'dropout_rate': 0.3330317208439362, 'learning_rate': 0.0021234967021027435, 'weight_decay': 1.7480155163886082e-05, 'time_steps': 7}
+DA: Medie = 51.23%, StdDev = 1.47%
+MAE: Medie = 0.01962, StdDev = 0.00062
+Simulare Investitionala (Profit/Pierdere %): Medie = 16.75%, StdDev = 29.19%
+--------------------------------------------------
+Iteratia 8:
+Seed antrenare Optuna: 91156
+Parametri: {'units': 90, 'dropout_rate': 0.34489193682884134, 'learning_rate': 0.00046275564281349343, 'weight_decay': 0.007297605286693386, 'time_steps': 7}
+DA: Medie = 50.08%, StdDev = 3.69%
+MAE: Medie = 0.01893, StdDev = 0.00016
+Simulare Investitionala (Profit/Pierdere %): Medie = -5.86%, StdDev = 34.12%
+--------------------------------------------------
+Iteratia 9:
+Seed antrenare Optuna: 93672
+Parametri: {'units': 47, 'dropout_rate': 0.13820995278736842, 'learning_rate': 0.0008245150224942044, 'weight_decay': 0.004375798817754959, 'time_steps': 7}
+DA: Medie = 49.75%, StdDev = 3.31%
+MAE: Medie = 0.01916, StdDev = 0.00025
+Simulare Investitionala (Profit/Pierdere %): Medie = -2.15%, StdDev = 20.40%
+--------------------------------------------------
+Iteratia 10:
+Seed antrenare Optuna: 82903
+Parametri: {'units': 96, 'dropout_rate': 0.26105602936962247, 'learning_rate': 0.0014706492265774201, 'weight_decay': 0.009658099761403348, 'time_steps': 7}
+DA: Medie = 50.33%, StdDev = 2.13%
+MAE: Medie = 0.01898, StdDev = 0.00013
+Simulare Investitionala (Profit/Pierdere %): Medie = 11.63%, StdDev = 17.34%
+--------------------------------------------------

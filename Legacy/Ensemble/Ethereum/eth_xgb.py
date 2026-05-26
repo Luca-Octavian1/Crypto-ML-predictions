@@ -7,8 +7,8 @@ from sklearn.model_selection import TimeSeriesSplit
 import optuna
 import matplotlib.pyplot as plt
 
-df = pd.read_csv("xgb/btc_xgb_dataset.csv", index_col=0, parse_dates=True)
-df_close = pd.read_csv("Data/btc_final.csv", index_col=0, parse_dates=True)['Close']
+df = pd.read_csv("xgb/eth_xgb_dataset.csv", index_col=0, parse_dates=True)
+df_close = pd.read_csv("Data/eth_final.csv", index_col=0, parse_dates=True)['Close']
 y = df['target_log_return']
 X = df.drop(columns=['target_log_return'])
 
@@ -100,27 +100,12 @@ def train_and_predict_expanding(X_all, y_all, y_real_all, vol_all, test_start_id
     return np.array(all_predictions_real), np.array(all_real), all_importances
 
 
-# functia obiectiv - expanding window pe datele de tuning (optimizare scorul Z)
-def objective(trial):
-    param = {
-        'n_estimators': 1000,
-        'objective': 'reg:squarederror',
-        'early_stopping_rounds': 50,
 
-        'learning_rate': trial.suggest_float('learning_rate', 0.005, 0.1, log=True),
-        'max_depth': trial.suggest_int('max_depth', 2, 5),
-        'min_child_weight': trial.suggest_int('min_child_weight', 5, 25),
-        'gamma': trial.suggest_float('gamma', 0.0, 0.3),
-        'reg_alpha': trial.suggest_float('reg_alpha', 0.001, 3.0, log=True),
-        'reg_lambda': trial.suggest_float('reg_lambda', 0.1, 3.0, log=True)
-    }
+def generate_oof_predictions(params):
+    all_predictions_z = []
+    all_dates = []
 
-    all_predictions = []
-    all_real = []
-
-    # Walk-forward doar pe X_tune, y_tune
     for fold, (train_index, test_index) in enumerate(tss.split(X_tune)):
-
         X_train_full = X_tune.iloc[train_index]
         y_train_full = y_tune.iloc[train_index]
 
@@ -139,53 +124,48 @@ def objective(trial):
         X_cross_val_scaled = scaler.transform(X_cross_val)
         X_test_scaled = scaler.transform(X_test)
 
-        xgb_model = xgb.XGBRegressor(**param)
+        xgb_model = xgb.XGBRegressor(**params)
         xgb_model.fit(
             X_train_scaled, y_train,
             eval_set=[(X_cross_val_scaled, y_cross_val)],
             verbose=False
         )
         y_pred = xgb_model.predict(X_test_scaled)
+        
+        all_predictions_z.extend(y_pred)
+        all_dates.extend(X_test.index)
 
-        # Eroarea MAE per fold pe scorul Z
-        fold_mae = mean_absolute_error(y_test, y_pred)
-        trial.report(fold_mae, fold)
-        if trial.should_prune():
-            raise optuna.TrialPruned()
-
-        all_predictions.extend(y_pred)
-        all_real.extend(y_test)
-
-    # MAE global pe scorul Z
-    return mean_absolute_error(all_real, all_predictions)
+    pred_z_series = pd.Series(all_predictions_z, index=all_dates)
+    vol = volatility_7d.loc[all_dates]
+    pred_real = pred_z_series * vol
+    
+    oof_df = pd.DataFrame({
+        'Pred_log_return': pred_real,
+        'Real_log_return': y_original.loc[all_dates]
+    })
+    
+    return oof_df
 
 
 if __name__ == "__main__":
-    # # --- 1. Tuning ---
-    # print("Se intializeaza Optuna pentru hyperparameter tuning (Expanding Window)")
-    # study = optuna.create_study(direction='minimize', pruner=optuna.pruners.MedianPruner())
-    # study.optimize(objective, n_trials=200)
-    # print("\n" + "=" * 40)
-    # print("Tuning Complet! Cele mai bune rezultate:")
-    # print("=" * 40)
-    # print(f"Cel mai bun MAE (Z-score): {study.best_value:.5f}")
-    # print("Cei mai buni hiperparametri:")
-    
-    # for key, value in study.best_params.items():
-    #     print(f"    '{key}': {value},")
 
-    # --- 2. Evaluarea Finala pe setul held-out (Expanding Window, zi cu zi) ---
+
     best_params = {
         'n_estimators': 1000,
         'objective': 'reg:squarederror',
         'early_stopping_rounds': 50,
-        'learning_rate': 0.08924369218740674,
-        'max_depth': 5,
-        'min_child_weight': 11,
-        'gamma': 0.008081778244439225,
-        'reg_alpha': 0.008348724776227083,
-        'reg_lambda': 0.7435977057946339,
+        'learning_rate': 0.020926639875818824,
+        'max_depth': 2,
+        'min_child_weight': 14,
+        'gamma': 0.2780179546444647,
+        'reg_alpha': 0.011669030257980058,
+        'reg_lambda': 0.7001455664209325,
     }
+
+    print("Generare predictii OOF pentru XGBoost...")
+    oof_xgb = generate_oof_predictions(best_params)
+    oof_xgb.to_csv("Ensemble/Ethereum/xgb_oof.csv")
+    print("Predicțiile OOF au fost salvate în Ensemble/Ethereum/xgb_oof.csv")
 
     print("\nEvaluare finala cu Expanding Window pe setul held-out...")
     print(f"Se re-antreneaza modelul pe toate datele disponibile pentru fiecare din cele {len(X_test_final)} zile de test...")
@@ -217,7 +197,7 @@ if __name__ == "__main__":
     results['close_today'] = df_close.loc[results.index].values
     results['predicted_price'] = results['close_today'] * np.exp(results['pred_log_return'])
     results['actual_price'] = results['close_today'] * np.exp(results['real_log_return'])
-    results.to_csv("Ansamblu/btc_xgb_prices.csv")
+    results.to_csv("Ensemble/Ethereum/eth_xgb_prices.csv")
 
     final_mape = mean_absolute_percentage_error(results['actual_price'], results['predicted_price']) * 100
 
@@ -253,7 +233,7 @@ if __name__ == "__main__":
     plt.figure(figsize=(10, 6))
     plt.barh(feature_imp_df['Variabila'][:15][::-1], feature_imp_df['Importanta'][:15][::-1])
     plt.xlabel('Importanta Relativa Medie (Gain)')
-    plt.title('Top 15 Variabile Bitcoin - Expanding Window (Agregat)')
+    plt.title('Top 15 Variabile Ethereum - Expanding Window (Agregat)')
     plt.grid(axis='x', linestyle='--', alpha=0.7)
     plt.tight_layout()
     # plt.show()
@@ -263,7 +243,7 @@ if __name__ == "__main__":
     plt.plot(results.index, results['actual_price'], label='Pret Real', linewidth=1)
     plt.plot(results.index, results['predicted_price'], label='Pret Prezis', linewidth=1, alpha=0.7)
     plt.xlabel('Data')
-    plt.ylabel('Pret BTC (USD)')
+    plt.ylabel('Pret ETH (USD)')
     plt.title('XGBoost Expanding Window: Pret Real vs Pret Prezis (Held-Out)')
     plt.legend()
     plt.grid(axis='y', linestyle='--', alpha=0.5)

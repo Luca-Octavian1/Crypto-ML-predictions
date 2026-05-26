@@ -298,7 +298,7 @@ def run_final_test(cv_set=False):
     plt.show()
 
 if __name__ == "__main__":
-    run_optuna()
+    # run_optuna()
 
     best_params = {
         'n_estimators': 1000,
@@ -314,4 +314,4 @@ if __name__ == "__main__":
 
  
     # run_final_test(cv_set=True)
-    # run_final_test()
+    run_final_test()

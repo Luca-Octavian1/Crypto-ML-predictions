@@ -7,8 +7,8 @@ from sklearn.model_selection import TimeSeriesSplit
 import optuna
 import matplotlib.pyplot as plt
 
-df = pd.read_csv("xgb/btc_xgb_dataset.csv", index_col=0, parse_dates=True)
-df_close = pd.read_csv("Data/btc_final.csv", index_col=0, parse_dates=True)['Close']
+df = pd.read_csv("xgb/eth_xgb_dataset.csv", index_col=0, parse_dates=True)
+df_close = pd.read_csv("Data/eth_final.csv", index_col=0, parse_dates=True)['Close']
 y = df['target_log_return']
 X = df.drop(columns=['target_log_return'])
 
@@ -186,12 +186,12 @@ if __name__ == "__main__":
         'n_estimators': 1000,
         'objective': 'binary:logistic',
         'early_stopping_rounds': 50,
-       'learning_rate': 0.07492258480895983,
+   'learning_rate': 0.09595090828606005,
     'max_depth': 4,
-    'min_child_weight': 21,
-    'gamma': 0.01892584309279483,
-    'reg_alpha': 0.002512999179326798,
-    'reg_lambda': 2.0110102797070644,
+    'min_child_weight': 15,
+    'gamma': 0.09816959320652348,
+    'reg_alpha': 0.5651362561554478,
+    'reg_lambda': 0.15076516747617763,
     }
 
     print("\nEvaluare finala cu Expanding Window pe setul held-out...")

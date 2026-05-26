@@ -11,36 +11,26 @@ from torch.utils.data import TensorDataset, DataLoader
 import optuna
 from sklearn.model_selection import TimeSeriesSplit
 
-def seed_everything(seed=42):
+def seed_everything(seed):
     np.random.seed(seed)
     torch.manual_seed(seed)
     torch.cuda.manual_seed(seed)
     torch.backends.cudnn.deterministic = True
     torch.backends.cudnn.benchmark = False
 
-seed_everything(42)
-
 
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 print(f"Utilizare device: {device}")
 
 selected_cols = [
-    'log_return', 'daily_range', 'volume_change', 'oi_change',
-    'fng_value', 'funding_rate', 
-    'ewma_vol_14d', 'day_sin', 'day_cos', 'macd_line', 
-    'macd_histogram', 'rsi_14', 'bollinger_b_pct', 'sp500_log_return',
-]
+    'log_return', 'daily_range', 'oi_change', 'fng_value', 'funding_rate', 'ewma_vol_7d'
+    ]
 
-df = pd.read_csv("gru/btc_gru_dataset.csv", index_col=0, parse_dates=True)
+df = pd.read_csv("Multivariate/mltv_dataset.csv", index_col=0, parse_dates=True)
 df_close = pd.read_csv("Data/btc_final.csv", index_col=0, parse_dates=True)['Close']
 y = df['target_log_return']
 X = df.drop(columns=['target_log_return'])
 X = X[selected_cols]
-
-# Evitam impartirea la zero setam valoarea minima a volatilitatii la 1e-8
-volatility_7d = df['volatility_7d'].clip(lower=1e-8)
-y_original = y.copy()
-y = y_original / volatility_7d  # Noul target devine scorul Z
 
 # 80% date de antrenare, 20% date de test
 test_ratio = 0.20
@@ -117,7 +107,7 @@ def train_pytorch_model(model, train_loader, val_loader, learning_rate, epochs, 
     """
     Manual training loop
     """
-    criterion = nn.L1Loss()
+    criterion = nn.MSELoss()
     optimizer = optim.Adam(model.parameters(), lr=learning_rate, weight_decay=weight_decay)
     scheduler = optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode='min', factor=0.5, patience=2)
     
@@ -212,9 +202,9 @@ def walk_forward_test(X_full, y_full, start_test_index, time_steps, params, step
         test_dataset = TensorDataset(torch.tensor(X_test_seq, dtype=torch.float32), 
                                      torch.tensor(y_test_seq, dtype=torch.float32))
 
-        train_loader = DataLoader(train_dataset, batch_size=32, shuffle=True)
-        val_loader = DataLoader(val_dataset, batch_size=32, shuffle=False)
-        test_loader = DataLoader(test_dataset, batch_size=32, shuffle=False)
+        train_loader = DataLoader(train_dataset, batch_size=64, shuffle=False)
+        val_loader = DataLoader(val_dataset, batch_size=64, shuffle=False)
+        test_loader = DataLoader(test_dataset, batch_size=64, shuffle=False)
 
         # Instantierea modelului
         input_size = X_train_seq.shape[2]
@@ -280,8 +270,8 @@ def cross_validate_gru(trial, units, dropout_rate, learning_rate, weight_decay, 
         val_dataset = TensorDataset(torch.tensor(X_val_seq, dtype=torch.float32), 
                                     torch.tensor(y_val_seq, dtype=torch.float32))
                                     
-        train_loader = DataLoader(train_dataset, batch_size=32, shuffle=True)
-        val_loader = DataLoader(val_dataset, batch_size=32, shuffle=False)
+        train_loader = DataLoader(train_dataset, batch_size=64, shuffle=False)
+        val_loader = DataLoader(val_dataset, batch_size=64, shuffle=False)
         
         input_size = X_train_seq.shape[2]
         model = GRUModel(input_size=input_size, units=units, dropout_rate=dropout_rate).to(device)
@@ -322,42 +312,37 @@ def objective(trial):
         'dropout_rate': trial.suggest_float('dropout_rate', 0.1, 0.35),
         'learning_rate': trial.suggest_float('learning_rate', 0.0001, 0.01, log=True),
         'weight_decay': trial.suggest_float('weight_decay', 0.00001, 0.01, log=True),
-        'time_steps': trial.suggest_int('time_steps', 30, 90),
+        'time_steps': 7
     }
     
     return cross_validate_gru(trial, **params)
 
+def run_optuna():
+    print("Se intializeaza Optuna pentru hyperparameter tuning (TimeSeriesSplit)")
+    study = optuna.create_study(direction='minimize', pruner=optuna.pruners.MedianPruner())
+    study.optimize(objective, n_trials=50)
+    print("\n" + "=" * 40)
+    print("Tuning Complet! Cele mai bune rezultate:")
+    print("=" * 40)
+    print(f"Cel mai bun MAE: {study.best_value:.5f}")
+    print("Cei mai buni hiperparametri:")
+    for key, value in study.best_params.items():
+        print(f"    '{key}': {value},")
 
-if __name__ == "__main__":
-
-    # # === OPTUNA HYPERPARAMETER TUNING ===
-    # print("Se intializeaza Optuna pentru hyperparameter tuning (TimeSeriesSplit)")
-    # study = optuna.create_study(direction='minimize', pruner=optuna.pruners.MedianPruner())
-    # study.optimize(objective, n_trials=50)
-    # print("\n" + "=" * 40)
-    # print("Tuning Complet! Cele mai bune rezultate:")
-    # print("=" * 40)
-    # print(f"Cel mai bun MAE: {study.best_value:.5f}")
-    # print("Cei mai buni hiperparametri:")
-    # for key, value in study.best_params.items():
-    #     print(f"    '{key}': {value},")
-
-
-    best_params = {
-        'units': 82,
-        'dropout_rate': 0.20301954649670073,
-        'learning_rate': 0.009412125618051997,
-        'weight_decay': 0.0006694285856252501,
-        'time_steps': 63,
-    }
-    
-    pred_z, real_z = walk_forward_test(X, y, split_index, time_steps=best_params['time_steps'], params=best_params)
-    
-    # Rescalam previziunile si valorile reale (scoruri Z) inapoi la log returns
-    test_volatility = volatility_7d.iloc[split_index : split_index + len(pred_z)].values
-    
-    pred_values = pred_z * test_volatility
-    real_values = real_z * test_volatility
+def run_final_test(cv_set=False):
+    if cv_set == False:
+        print(f"\n--- Evaluare pe Setul de Test Held-Out ---")
+        pred_values, real_values = walk_forward_test(X, y, split_index, time_steps=best_params['time_steps'], params=best_params)
+        test_dates = X_test_final.index[:len(pred_values)]
+    else:
+        print(f"\n--- Evaluare pe Setul de Cross-Validation (Ultimul Fold) ---")
+        tss = TimeSeriesSplit(n_splits=5)
+        splits = list(tss.split(X_tune))
+        train_index, val_index = splits[-1]
+        val_start_index = val_index[0]
+        
+        pred_values, real_values = walk_forward_test(X_tune, y_tune, val_start_index, time_steps=best_params['time_steps'], params=best_params)
+        test_dates = X_tune.iloc[val_start_index:].index[:len(pred_values)]
     
     mae_test = mean_absolute_error(real_values, pred_values)
     mae_naive = mean_absolute_error(real_values, np.zeros(len(real_values)))
@@ -369,7 +354,6 @@ if __name__ == "__main__":
     print(f"RMSE Test: {rmse_test:.5f}")
     print(f"Directional Accuracy Test: {da_test:.2f}%")
 
-    test_dates = X_test_final.index[:len(pred_values)]
     real_close = df_close.loc[test_dates].values
 
     # Deplasăm indexul cu o zi înainte pentru că valorile calculate reprezintă prețurile pentru T+1
@@ -382,9 +366,39 @@ if __name__ == "__main__":
         'Predicted_Close': np.exp(pred_values) * real_close 
     }, index=test_dates)
     # }, index=target_dates)
-    df_prices.to_csv("Ansamblu/btc_gru_prices.csv")
     mape_test = np.mean(np.abs((df_prices['Real_Close'] - df_prices['Predicted_Close']) / df_prices['Real_Close'])) * 100
     print(f"MAPE Test (Preturi): {mape_test:.2f}%")
+
+    # --- Simulare Investitionala ---
+    initial_capital = 100.0
+    capital = initial_capital
+    buy_and_hold_capital = initial_capital
+    
+    portfolio_values = []
+    buy_and_hold_values = []
+    
+    for real_ret, pred_ret in zip(df_prices['Real_log_return'], df_prices['Pred_log_return']):
+        simple_ret = np.exp(real_ret) - 1
+        
+        # Daca prezice crestere (> 0), luam pozitie Long (1x)
+        # Daca prezice scadere (<= 0), luam pozitie Short (1x)
+        position = 1 if pred_ret > 0 else -1
+        
+        capital *= (1 + position * simple_ret)
+        
+        # Pentru comparatie: strategia de a cumpara si a pastra
+        buy_and_hold_capital *= (1 + simple_ret)
+        
+        portfolio_values.append(capital)
+        buy_and_hold_values.append(buy_and_hold_capital)
+        
+    df_prices['Portfolio_Value'] = portfolio_values
+    df_prices['Buy_and_Hold_Value'] = buy_and_hold_values
+    
+    print(f"\n--- Simulare Investitionala Long/Short (Fara taxe) ---")
+    print(f"Capital Initial: {initial_capital:.2f}")
+    print(f"Valoare Finala (Model GRU Long/Short): {capital:.2f} ({(capital/initial_capital - 1)*100:.2f}%)")
+    print(f"Valoare Finala (Buy & Hold): {buy_and_hold_capital:.2f} ({(buy_and_hold_capital/initial_capital - 1)*100:.2f}%)\n")
 
     # Plot: Log Return Prezis vs Real
     plt.figure(figsize=(14, 6))
@@ -397,3 +411,23 @@ if __name__ == "__main__":
     plt.grid(axis='y', linestyle='--', alpha=0.5)
     plt.tight_layout()
     plt.show()
+
+
+
+if __name__ == "__main__":
+
+    # run_optuna()
+
+    best_params = {
+        'units': 70, 
+        'dropout_rate': 0.2881320782318939, 
+        'learning_rate': 0.00040191106376537836,
+        'weight_decay': 4.0570859655470235e-05, 
+        'time_steps': 7
+    }
+    
+    # run_final_test(cv_set=True)
+    # seed_everything(105)
+    run_final_test()
+    
+    

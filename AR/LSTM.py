@@ -419,11 +419,11 @@ if __name__ == "__main__":
     # run_optuna()
 
     best_params = {
-    'units': 111,
-    'dropout_rate': 0.14988005223435583,
-    'learning_rate': 0.0015848640650713407,
-    'weight_decay': 0.0014068681982727167,
-    'time_steps': 7,
+    'units': 35, 
+    'dropout_rate': 0.3488145411332854, 
+    'learning_rate': 0.00967840184953312, 
+    'weight_decay': 0.009105799389294164, 
+    'time_steps': 7
     }
     
     # run_final_test(cv_set=True)
