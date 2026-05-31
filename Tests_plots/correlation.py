@@ -14,8 +14,8 @@ base_cols = [
     'sp500_log_return',
     'macd_line', 
     'macd_histogram', 
-    # 'rsi_14', 
-    # 'bollinger_b_pct'
+    'rsi_14', 
+    'bollinger_b_pct'
 ]
 
 def plot_correlation_matrix():
@@ -36,7 +36,7 @@ def plot_correlation_matrix():
         print(target_corr)
     
     # Plot heatmap
-    plt.figure(figsize=(12, 10))
+    plt.figure(figsize=(12, 9))
     sns.heatmap(corr_matrix, annot=True, cmap='coolwarm', fmt=".2f", vmin=-1, vmax=1, 
                 linewidths=.5, cbar_kws={"shrink": .8})
     plt.title('Matricea de Corelatie Spearman - Variabile de Baza')

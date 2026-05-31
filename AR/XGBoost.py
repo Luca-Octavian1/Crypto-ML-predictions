@@ -304,12 +304,12 @@ if __name__ == "__main__":
         'n_estimators': 1000,
         'objective': 'reg:squarederror',
         'early_stopping_rounds': 50,
-        'learning_rate': 0.01655497430223919,
+        'learning_rate': 0.013586748496357342,
         'max_depth': 6,
-        'min_child_weight': 12,
-        'gamma': 8.716948742560525e-05,
-        'reg_alpha': 0.07721842496806672,
-        'reg_lambda': 0.07309316604664141,
+        'min_child_weight': 3,
+        'gamma': 5.593615020698556e-05,
+        'reg_alpha': 0.05154942815714608,
+        'reg_lambda': 0.04626964527261473,
     }
 
  

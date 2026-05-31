@@ -15,7 +15,6 @@ df_xgb['log_return_lag_3'] = df_xgb['log_return'].shift(3)
 df_xgb['log_return_lag_4'] = df_xgb['log_return'].shift(4)
 df_xgb['log_return_lag_5'] = df_xgb['log_return'].shift(5)
 df_xgb['log_return_lag_6'] = df_xgb['log_return'].shift(6)
-df_xgb['log_return_lag_7'] = df_xgb['log_return'].shift(7)
 
 
 df_xgb.dropna(inplace=True)

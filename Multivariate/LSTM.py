@@ -10,6 +10,7 @@ import torch.optim as optim
 from torch.utils.data import TensorDataset, DataLoader
 import optuna
 from sklearn.model_selection import TimeSeriesSplit
+import random
 
 def seed_everything(seed):
     np.random.seed(seed)
@@ -156,7 +157,7 @@ def train_pytorch_model(model, train_loader, val_loader, learning_rate, epochs, 
     return model
 
 
-def walk_forward_test(X_full, y_full, start_test_index, time_steps, params, step=7):
+def walk_forward_test(X_full, y_full, start_test_index, time_steps, params, step=7, verbose=True):
     """
     Go through the data, retrains a model every 7 days, outputs
     the predictions and the real values
@@ -165,7 +166,8 @@ def walk_forward_test(X_full, y_full, start_test_index, time_steps, params, step
     real_values = []
     
     for i in range(start_test_index, len(X_full), step):
-        print(f'\n---Antrenare model pentru zilele: {i-start_test_index}-{i-start_test_index+step}')
+        if verbose:
+            print(f'\n---Antrenare model pentru zilele: {i-start_test_index}-{i-start_test_index+step}')
 
         X_train_window = X_full.iloc[:i]
         y_train_window = y_full.iloc[:i]
@@ -318,7 +320,6 @@ def objective(trial):
     
     return cross_validate_lstm(trial, **params)
 
-
 def run_optuna():
     print("Se intializeaza Optuna pentru hyperparameter tuning (TimeSeriesSplit)")
     study = optuna.create_study(direction='minimize', pruner=optuna.pruners.MedianPruner())
@@ -331,20 +332,109 @@ def run_optuna():
     for key, value in study.best_params.items():
         print(f"    '{key}': {value},")
 
+def evaluate_params_on_validation(params, seed):
+    seed_everything(seed)
+    
+    tss = TimeSeriesSplit(n_splits=5)
+    splits = list(tss.split(X_tune))
+    train_index, val_index = splits[-1]
+    val_start_index = val_index[0]
+    
+    # Rulam fara a face spam in consola
+    pred_values, real_values = walk_forward_test(
+        X_tune, y_tune, val_start_index, 
+        time_steps=params['time_steps'], params=params, verbose=False
+    )
+    
+    mae = mean_absolute_error(real_values, pred_values)
+    da = np.mean(np.sign(real_values) == np.sign(pred_values)) * 100
+    
+    # Simulare investitionala
+    test_dates = X_tune.iloc[val_start_index:].index[:len(pred_values)]
+    
+    initial_capital = 100.0
+    capital = initial_capital
+    
+    for real_ret, pred_ret in zip(real_values, pred_values):
+        simple_ret = np.exp(real_ret) - 1
+        position = 1 if pred_ret > 0 else -1
+        capital *= (1 + position * simple_ret)
+        
+    simulated_return = (capital / initial_capital - 1) * 100
+    
+    return da, mae, simulated_return
 
-def run_final_test(cv_set=False):
+
+def run_robustness_tuning(n_iterations=10, optuna_trials=50):
+    output_file = "Multivariate/Tuning_results/lstm.txt"
+    seeds_to_test = [105, 10, 15, 1, 5]
+    
+    with open(output_file, "w") as f:
+        f.write("=== REZULTATE TUNING ROBUST LSTM ===\n\n")
+    
+    for i in range(n_iterations):
+        print(f"\n{'='*50}")
+        print(f"[{i+1}/{n_iterations}] Incepere optimizare Optuna ({optuna_trials} trials)...")
+        
+        # Setam un seed aleator pentru Optuna, ca sa caute "in the wild"
+        random_seed = random.randint(0, 100000)
+        seed_everything(random_seed)
+        
+        # Suprimam logurile standard Optuna sa nu umplem consola prea mult
+        optuna.logging.set_verbosity(optuna.logging.WARNING)
+        
+        study = optuna.create_study(direction='minimize', pruner=optuna.pruners.MedianPruner())
+        study.optimize(objective, n_trials=optuna_trials)
+        
+        best_params = study.best_params
+        best_params['time_steps'] = 7
+        
+        print(f"[{i+1}/{n_iterations}] Optuna (Seed {random_seed}) a terminat. MAE best: {study.best_value:.5f}")
+        print(f"Parametri: {best_params}")
+        print(f"Incepere evaluare pe {len(seeds_to_test)} seed-uri fixe: {seeds_to_test}")
+        
+        da_list, mae_list, ret_list = [], [], []
+        
+        for seed in seeds_to_test:
+            print(f"  -> Evaluare pe seed: {seed} ...", end="", flush=True)
+            da, mae, ret = evaluate_params_on_validation(best_params, seed)
+            da_list.append(da)
+            mae_list.append(mae)
+            ret_list.append(ret)
+            print(f" Gata! (DA: {da:.2f}%, Ret: {ret:.2f}%)")
+            
+        da_mean, da_std = np.mean(da_list), np.std(da_list)
+        mae_mean, mae_std = np.mean(mae_list), np.std(mae_list)
+        ret_mean, ret_std = np.mean(ret_list), np.std(ret_list)
+        
+        print(f"[{i+1}/{n_iterations}] REZULTATE FINALE ITERATIA {i+1}:")
+        print(f"  DA: {da_mean:.2f}% (+/- {da_std:.2f}%) | Ret: {ret_mean:.2f}% (+/- {ret_std:.2f}%)")
+        
+        # Scriere in fisier txt
+        with open(output_file, "a") as f:
+            f.write(f"Iteratia {i+1}:\n")
+            f.write(f"Seed antrenare Optuna: {random_seed}\n")
+            f.write(f"Parametri: {best_params}\n")
+            f.write(f"DA: Medie = {da_mean:.2f}%, StdDev = {da_std:.2f}%\n")
+            f.write(f"MAE: Medie = {mae_mean:.5f}, StdDev = {mae_std:.5f}\n")
+            f.write(f"Simulare Investitionala (Profit/Pierdere %): Medie = {ret_mean:.2f}%, StdDev = {ret_std:.2f}%\n")
+            f.write("-" * 50 + "\n")
+            
+    print(f"\nTuning complet! Rezultatele au fost salvate in {output_file}")
+
+def run_final_test(cv_set=False, plot=True, verbose=True):
     if cv_set == False:
-        print(f"\n--- Evaluare pe Setul de Test Held-Out ---")
-        pred_values, real_values = walk_forward_test(X, y, split_index, time_steps=best_params['time_steps'], params=best_params)
+        if verbose: print(f"\n--- Evaluare pe Setul de Test Held-Out ---")
+        pred_values, real_values = walk_forward_test(X, y, split_index, time_steps=best_params['time_steps'], params=best_params, verbose=verbose)
         test_dates = X_test_final.index[:len(pred_values)]
     else:
-        print(f"\n--- Evaluare pe Setul de Cross-Validation (Ultimul Fold) ---")
+        if verbose: print(f"\n--- Evaluare pe Setul de Cross-Validation (Ultimul Fold) ---")
         tss = TimeSeriesSplit(n_splits=5)
         splits = list(tss.split(X_tune))
         train_index, val_index = splits[-1]
         val_start_index = val_index[0]
         
-        pred_values, real_values = walk_forward_test(X_tune, y_tune, val_start_index, time_steps=best_params['time_steps'], params=best_params)
+        pred_values, real_values = walk_forward_test(X_tune, y_tune, val_start_index, time_steps=best_params['time_steps'], params=best_params, verbose=verbose)
         test_dates = X_tune.iloc[val_start_index:].index[:len(pred_values)]
     
     mae_test = mean_absolute_error(real_values, pred_values)
@@ -352,10 +442,11 @@ def run_final_test(cv_set=False):
     rmse_test = np.sqrt(np.mean((real_values - pred_values)**2))
     da_test = np.mean(np.sign(real_values) == np.sign(pred_values)) * 100
     
-    print(f"MAE Test: {mae_test:.5f}")
-    print(f"MAE Naive: {mae_naive:.5f}")
-    print(f"RMSE Test: {rmse_test:.5f}")
-    print(f"Directional Accuracy Test: {da_test:.2f}%")
+    if verbose:
+        print(f"MAE Test: {mae_test:.5f}")
+        print(f"MAE Naive: {mae_naive:.5f}")
+        print(f"RMSE Test: {rmse_test:.5f}")
+        print(f"Directional Accuracy Test: {da_test:.2f}%")
 
     real_close = df_close.loc[test_dates].values
 
@@ -370,7 +461,8 @@ def run_final_test(cv_set=False):
     }, index=test_dates)
     # }, index=target_dates)
     mape_test = np.mean(np.abs((df_prices['Real_Close'] - df_prices['Predicted_Close']) / df_prices['Real_Close'])) * 100
-    print(f"MAPE Test (Preturi): {mape_test:.2f}%")
+    if verbose:
+        print(f"MAPE Test (Preturi): {mape_test:.2f}%")
 
     # --- Simulare Investitionala ---
     initial_capital = 100.0
@@ -398,36 +490,93 @@ def run_final_test(cv_set=False):
     df_prices['Portfolio_Value'] = portfolio_values
     df_prices['Buy_and_Hold_Value'] = buy_and_hold_values
     
-    print(f"\n--- Simulare Investitionala Long/Short (Fara taxe) ---")
-    print(f"Capital Initial: {initial_capital:.2f}")
-    print(f"Valoare Finala (Model LSTM Long/Short): {capital:.2f} ({(capital/initial_capital - 1)*100:.2f}%)")
-    print(f"Valoare Finala (Buy & Hold): {buy_and_hold_capital:.2f} ({(buy_and_hold_capital/initial_capital - 1)*100:.2f}%)\n")
+    simulated_return = (capital / initial_capital - 1) * 100
+    
+    if verbose:
+        print(f"\n--- Simulare Investitionala Long/Short (Fara taxe) ---")
+        print(f"Capital Initial: {initial_capital:.2f}")
+        print(f"Valoare Finala (Model LSTM Long/Short): {capital:.2f} ({simulated_return:.2f}%)")
+        print(f"Valoare Finala (Buy & Hold): {buy_and_hold_capital:.2f} ({(buy_and_hold_capital/initial_capital - 1)*100:.2f}%)\n")
 
-    # Plot: Log Return Prezis vs Real
-    plt.figure(figsize=(14, 6))
-    plt.plot(df_prices.index, df_prices['Real_log_return'], label='Log Return Real', linewidth=1)
-    plt.plot(df_prices.index, df_prices['Pred_log_return'], label='Log Return Prezis', linewidth=1, alpha=0.7)
-    plt.xlabel('Data')
-    plt.ylabel('Log Return')
-    plt.title('LSTM Expanding Window (PyTorch): Log Return Real vs Prezis')
-    plt.legend()
-    plt.grid(axis='y', linestyle='--', alpha=0.5)
-    plt.tight_layout()
-    plt.show()
+    if plot:
+        # Plot: Log Return Prezis vs Real
+        plt.figure(figsize=(14, 6))
+        plt.plot(df_prices.index, df_prices['Real_log_return'], label='Log Return Real', linewidth=1)
+        plt.plot(df_prices.index, df_prices['Pred_log_return'], label='Log Return Prezis', linewidth=1, alpha=0.7)
+        plt.xlabel('Data')
+        plt.ylabel('Log Return')
+        plt.title('LSTM Expanding Window (PyTorch): Log Return Real vs Prezis')
+        plt.legend()
+        plt.grid(axis='y', linestyle='--', alpha=0.5)
+        plt.tight_layout()
+        plt.show()
+
+    return mae_test, rmse_test, mape_test, da_test, simulated_return
+
+
+def run_multiple_tests(n_runs=5):
+    output_file = "Multivariate/Test_results/lstm_results.txt"
+    
+    maes, rmses, mapes, das, rets = [], [], [], [], []
+    
+    with open(output_file, "w") as f:
+        f.write("=== REZULTATE TEST MULTIPLU LSTM ===\n\n")
+    
+    print("\nIncepere 5 rulari pe setul de test cu random seeds:")
+    for i in range(n_runs):
+        random_seed = random.randint(0, 100000)
+        seed_everything(random_seed)
+        
+        print(f"  -> Evaluare pe seed: {random_seed} ... ", end="", flush=True)
+        
+        mae, rmse, mape, da, ret = run_final_test(cv_set=False, plot=False, verbose=False)
+        
+        maes.append(mae)
+        rmses.append(rmse)
+        mapes.append(mape)
+        das.append(da)
+        rets.append(ret)
+        
+        print(f"Gata! (DA: {da:.2f}%, Ret: {ret:.2f}%)")
+        
+        with open(output_file, "a") as f:
+            f.write(f"Seed: {random_seed} | DA: {da:.2f}% | Ret: {ret:.2f}% | MAE: {mae:.5f} | RMSE: {rmse:.5f} | MAPE: {mape:.2f}%\n")
+            
+    da_mean = np.mean(das)
+    mae_mean = np.mean(maes)
+    rmse_mean = np.mean(rmses)
+    mape_mean = np.mean(mapes)
+    ret_mean = np.mean(rets)
+    
+    print("\n=== REZULTATE MEDII (5 RUN-URI) ===")
+    print(f"MAE:  {mae_mean:.5f}")
+    print(f"RMSE: {rmse_mean:.5f}")
+    print(f"MAPE: {mape_mean:.2f}%")
+    print(f"DA:   {da_mean:.2f}%")
+    print(f"Ret:  {ret_mean:.2f}%")
+    
+    with open(output_file, "a") as f:
+        f.write("\n=== REZULTATE MEDII ===\n")
+        f.write(f"MAE:  {mae_mean:.5f}\n")
+        f.write(f"RMSE: {rmse_mean:.5f}\n")
+        f.write(f"MAPE: {mape_mean:.2f}%\n")
+        f.write(f"DA:   {da_mean:.2f}%\n")
+        f.write(f"Ret:  {ret_mean:.2f}%\n")
+
+
 
 if __name__ == "__main__":
 
-    # run_optuna()
-
+    # run_robustness_tuning(n_iterations=10, optuna_trials=50)
+    
     best_params = {
-        'units': 104, 
-        'dropout_rate': 0.24483760251853073, 
-        'learning_rate': 0.004017449478176471, 
-        'weight_decay': 2.951833066355323e-05, 
+        'units': 54, 
+        'dropout_rate': 0.28404080305432666, 
+        'learning_rate': 0.0047189684630870804, 
+        'weight_decay': 0.008740444934092297, 
         'time_steps': 7
     }
-
-    # seed_everything(105)
     
-    # run_final_test(cv_set=True)
+    # run_multiple_tests(n_runs=5)
+    
     run_final_test()
