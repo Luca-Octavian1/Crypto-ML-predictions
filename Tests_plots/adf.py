@@ -20,22 +20,12 @@ def run_adf_test(series, name, feature):
     print("\n")
 
 if __name__ == "__main__":
-    # Test 1: Close prices from the raw datasets
+    # Test 1: Close price from the raw dataset
     btc_path = "Data/btc_final.csv"
-    eth_path = "Data/eth_final.csv"
-    
     btc_df = pd.read_csv(btc_path, index_col=0, parse_dates=True)
     run_adf_test(btc_df['Close'], "Bitcoin (BTC)", "Close Price")
-    
-    eth_df = pd.read_csv(eth_path, index_col=0, parse_dates=True)
-    run_adf_test(eth_df['Close'], "Ethereum (ETH)", "Close Price")
 
-    # Test 2: Log Returns from the XGBoost datasets
-    btc_xgb_path = "v2/btc_xgb_dataset_v2.csv"
-    eth_xgb_path = "v2/eth_xgb_dataset_v2.csv"
-    
-    btc_xgb_df = pd.read_csv(btc_xgb_path, index_col=0, parse_dates=True)
-    run_adf_test(btc_xgb_df['target_log_return'], "Bitcoin (BTC)", "target_log_return")
-    
-    eth_xgb_df = pd.read_csv(eth_xgb_path, index_col=0, parse_dates=True)
-    run_adf_test(eth_xgb_df['target_log_return'], "Ethereum (ETH)", "target_log_return")
+    # Test 2: Log Returns
+    btc_ar_path = "AR/ar_dataset.csv"
+    btc_ar_df = pd.read_csv(btc_ar_path, index_col=0, parse_dates=True)
+    run_adf_test(btc_ar_df['target_log_return'], "Bitcoin (BTC)", "target_log_return (AR)")

@@ -104,7 +104,7 @@ import time
 #
 #
 # # Rulăm funcția (pune cheia ta reală aici)
-# CHEIE_API = "9a6ff123-05d5-4a69-b430-a3b6ab0a43af"
+# CHEIE_API = "PLACEHOLDER API KEY"
 # df_oi = extrage_oi_coinalyze(CHEIE_API, "2021-01-01", "2026-01-31")
 #
 # print(df_oi)

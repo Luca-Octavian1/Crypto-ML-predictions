@@ -1,5 +1,4 @@
 import pandas as pd
-import os
 
 btc_path = "Multivariate/mltv_dataset.csv"
 

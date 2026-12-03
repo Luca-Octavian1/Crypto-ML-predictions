@@ -254,6 +254,22 @@ def run_final_test(cv_set=False):
     print(f"Valoare Finala (Model XGBoost Long/Short): {capital:.2f} ({(capital/initial_capital - 1)*100:.2f}%)")
     print(f"Valoare Finala (Buy & Hold): {buy_and_hold_capital:.2f} ({(buy_and_hold_capital/initial_capital - 1)*100:.2f}%)\n")
 
+    # Salvare rezultate in all_predictions.csv
+    master_df = pd.read_csv('all_predictions.csv', index_col=0, parse_dates=True)
+        
+    if 'real_log_return' not in master_df.columns:
+        master_df['real_log_return'] = results['real_log_return']
+        master_df['real_price'] = results['real_price']
+    else:
+        master_df['real_log_return'] = master_df['real_log_return'].combine_first(results['real_log_return'])
+        master_df['real_price'] = master_df['real_price'].combine_first(results['real_price'])
+        
+    master_df['xgboost_ar_log_return'] = results['pred_log_return']
+    master_df['xgboost_ar_price'] = results['pred_price']
+    
+    master_df.to_csv('all_predictions.csv')
+    print(f"Predictiile xgboost_ar au fost salvate in 'all_predictions.csv'!")
+
     # Feature importance (medie pe toate modelele)
     avg_importances = np.mean(importances, axis=0)
 

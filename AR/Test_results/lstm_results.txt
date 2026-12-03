@@ -1,14 +1,19 @@
 === REZULTATE TEST MULTIPLU LSTM ===
 
-Seed: 44728 | DA: 51.35% | Ret: 22.07% | MAE: 0.01559 | RMSE: 0.02186 | MAPE: 1.56%
-Seed: 30420 | DA: 49.46% | Ret: 44.47% | MAE: 0.01568 | RMSE: 0.02184 | MAPE: 1.57%
-Seed: 51369 | DA: 50.54% | Ret: 6.80% | MAE: 0.01565 | RMSE: 0.02183 | MAPE: 1.57%
-Seed: 4037 | DA: 50.54% | Ret: 42.83% | MAE: 0.01557 | RMSE: 0.02177 | MAPE: 1.56%
-Seed: 85406 | DA: 49.73% | Ret: -9.94% | MAE: 0.01567 | RMSE: 0.02192 | MAPE: 1.57%
+Seed: 2026 | DA: 52.70% | Ret: 16.81% | MAE: 0.01565 | RMSE: 0.02194 | MAPE: 1.57%
+Seed: 226 | DA: 48.38% | Ret: -5.36% | MAE: 0.01564 | RMSE: 0.02194 | MAPE: 1.57%
+Seed: 206 | DA: 50.27% | Ret: 58.17% | MAE: 0.01563 | RMSE: 0.02190 | MAPE: 1.57%
+Seed: 202 | DA: 50.54% | Ret: 35.29% | MAE: 0.01573 | RMSE: 0.02193 | MAPE: 1.58%
+Seed: 62 | DA: 49.19% | Ret: 55.30% | MAE: 0.01561 | RMSE: 0.02184 | MAPE: 1.57%
+Seed: 26 | DA: 48.11% | Ret: -9.04% | MAE: 0.01570 | RMSE: 0.02202 | MAPE: 1.57%
+Seed: 20 | DA: 45.41% | Ret: -25.25% | MAE: 0.01572 | RMSE: 0.02205 | MAPE: 1.58%
+Seed: 22 | DA: 50.27% | Ret: 10.60% | MAE: 0.01562 | RMSE: 0.02190 | MAPE: 1.57%
+Seed: 6 | DA: 49.73% | Ret: 9.58% | MAE: 0.01567 | RMSE: 0.02191 | MAPE: 1.57%
+Seed: 2 | DA: 48.38% | Ret: -13.27% | MAE: 0.01570 | RMSE: 0.02200 | MAPE: 1.57%
 
 === REZULTATE MEDII ===
-MAE:  0.01563
-RMSE: 0.02185
+MAE:  0.01567
+RMSE: 0.02194
 MAPE: 1.57%
-DA:   50.32%
-Ret:  21.25%
+DA:   49.30%
+Ret:  13.28%

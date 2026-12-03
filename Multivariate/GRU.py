@@ -498,6 +498,23 @@ def run_final_test(cv_set=False, plot=True, verbose=True):
         print(f"Valoare Finala (Model GRU Long/Short): {capital:.2f} ({simulated_return:.2f}%)")
         print(f"Valoare Finala (Buy & Hold): {buy_and_hold_capital:.2f} ({(buy_and_hold_capital/initial_capital - 1)*100:.2f}%)\n")
 
+    # Salvare rezultate in all_predictions.csv
+    master_df = pd.read_csv("all_predictions.csv", index_col=0, parse_dates=True)
+        
+    if 'real_log_return' not in master_df.columns:
+        master_df['real_log_return'] = df_prices['Real_log_return']
+        master_df['real_price'] = df_prices['Real_Close']
+    else:
+        master_df['real_log_return'] = master_df['real_log_return'].combine_first(df_prices['Real_log_return'])
+        master_df['real_price'] = master_df['real_price'].combine_first(df_prices['Real_Close'])
+        
+    master_df['gru_mv_log_return'] = df_prices['Pred_log_return']
+    master_df['gru_mv_price'] = df_prices['Predicted_Close']
+    
+    master_df.to_csv("all_predictions.csv")
+    if verbose:
+        print(f"Predictiile gru_mv au fost salvate in all_predictions.csv!")
+
     if plot:
         # Plot: Log Return Prezis vs Real
         plt.figure(figsize=(14, 6))
@@ -514,7 +531,7 @@ def run_final_test(cv_set=False, plot=True, verbose=True):
     return mae_test, rmse_test, mape_test, da_test, simulated_return
 
 
-def run_multiple_tests(n_runs=5):
+def run_multiple_tests(n_runs=10):
     output_file = "Multivariate/Test_results/gru_results.txt"
     
     maes, rmses, mapes, das, rets = [], [], [], [], []
@@ -522,12 +539,14 @@ def run_multiple_tests(n_runs=5):
     with open(output_file, "w") as f:
         f.write("=== REZULTATE TEST MULTIPLU GRU ===\n\n")
     
-    print("\nIncepere 5 rulari pe setul de test cu random seeds:")
+    seeds = [2026, 226, 206, 202, 62, 26, 20, 22, 6, 2]
+    
+    print(f"\nIncepere {n_runs} rulari pe setul de test cu seeds fixe:")
     for i in range(n_runs):
-        random_seed = random.randint(0, 100000)
-        seed_everything(random_seed)
+        current_seed = seeds[i] if i < len(seeds) else random.randint(0, 100000)
+        seed_everything(current_seed)
         
-        print(f"  -> Evaluare pe seed: {random_seed} ... ", end="", flush=True)
+        print(f"  -> Evaluare pe seed: {current_seed} ... ", end="", flush=True)
         
         mae, rmse, mape, da, ret = run_final_test(cv_set=False, plot=False, verbose=False)
         
@@ -540,7 +559,7 @@ def run_multiple_tests(n_runs=5):
         print(f"Gata! (DA: {da:.2f}%, Ret: {ret:.2f}%)")
         
         with open(output_file, "a") as f:
-            f.write(f"Seed: {random_seed} | DA: {da:.2f}% | Ret: {ret:.2f}% | MAE: {mae:.5f} | RMSE: {rmse:.5f} | MAPE: {mape:.2f}%\n")
+            f.write(f"Seed: {current_seed} | DA: {da:.2f}% | Ret: {ret:.2f}% | MAE: {mae:.5f} | RMSE: {rmse:.5f} | MAPE: {mape:.2f}%\n")
             
     da_mean = np.mean(das)
     mae_mean = np.mean(maes)
@@ -548,7 +567,7 @@ def run_multiple_tests(n_runs=5):
     mape_mean = np.mean(mapes)
     ret_mean = np.mean(rets)
     
-    print("\n=== REZULTATE MEDII (5 RUN-URI) ===")
+    print(f"\n=== REZULTATE MEDII ({n_runs} RUN-URI) ===")
     print(f"MAE:  {mae_mean:.5f}")
     print(f"RMSE: {rmse_mean:.5f}")
     print(f"MAPE: {mape_mean:.2f}%")
@@ -570,13 +589,14 @@ if __name__ == "__main__":
     # run_robustness_tuning(n_iterations=10, optuna_trials=50)
     
     best_params = {
-        'units': 34, 
-        'dropout_rate': 0.20792909863848352, 
-        'learning_rate': 0.009928758297995841, 
-        'weight_decay': 0.00016400261668422837, 
+        'units': 92, 
+        'dropout_rate': 0.3330317208439362, 
+        'learning_rate': 0.0021234967021027435, 
+        'weight_decay': 1.7480155163886082e-05, 
         'time_steps': 7
     }
     
-    # run_multiple_tests(n_runs=5)
+    # run_multiple_tests()
+    seed_everything(2004)
     run_final_test()
     
